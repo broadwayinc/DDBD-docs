@@ -447,6 +447,9 @@ Update the record with `"reference": null`. To point it somewhere else, send the
             /** Default: false. Deleting this record deletes the records pointing to it, */
             /** and this record's uploader may delete them directly. */
             can_remove_referencing_records?: boolean;
+            /** Default: false. This record's uploader may change the data, tags and index of other users' */
+            /** records pointing to it, or unlink them. Turned on only when the record is created. */
+            can_modify_referencing_records?: boolean;
             only_granted_can_reference?: boolean;     // Default: false. Only the uploader and granted users may point here.
             allow_granted_to_grant_others?: boolean;  // Default: false. Granted users may grant other users access to this record.
             /** Default: none. Every restriction must be met by a pointing record's indexes. A list of */
@@ -458,7 +461,7 @@ Update the record with `"reference": null`. To point it somewhere else, send the
 }
 ```
 
-On an update, a `source` object changes only the keys it names and `source: null` resets all six. A record's `source` always comes back in full in the response, with the defaults filled in.
+On an update, a `source` object changes only the keys it names and `source: null` resets all seven. A record's `source` always comes back in full in the response, with the defaults filled in.
 
 ### Referencing limit
 
@@ -546,6 +549,7 @@ Saved record VZOat4m1c1X6BGAq
   "record_id": "VZOat4m1c1X6BGAq",
   "source": {
     "allow_granted_to_grant_others": false,
+    "can_modify_referencing_records": false,
     "can_remove_referencing_records": true,
     "only_granted_can_reference": false,
     "prevent_multiple_referencing": true,
@@ -690,6 +694,7 @@ Saved record VZOat4ql4WZ4BGAq
   "record_id": "VZOat4ql4WZ4BGAq",
   "source": {
     "allow_granted_to_grant_others": false,
+    "can_modify_referencing_records": false,
     "can_remove_referencing_records": false,
     "only_granted_can_reference": false,
     "prevent_multiple_referencing": false,
@@ -834,6 +839,217 @@ Deleted VZOat4mRs2dQvjJk
 
 ::: tip
 This is the rule for a discussion board: the author of a post can remove comments on it, and deleting the post takes its comments with it.
+:::
+
+### Editing referencing records
+
+`can_modify_referencing_records` lets the record's uploader change the records of other users that point to it: their `data`, `tags` and `index`, and the reference itself, to remove it. Nothing else of those records can change, and they stay their uploaders' records. The full rule, with what is refused: [Updating Records](/database/update#the-referenced-record-s-uploader).
+
+The setting can be turned on only when the record is created (the admin can turn it on later), so everyone who points to the record can see it is on. alice makes a shared album:
+
+::: code-group
+
+```bash [curl]
+$ curl http://localhost:7070/v1/postRecord \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "data": { "title": "Summer trip" },
+    "config": {
+      "collection": { "name": "albums", "access_level": "05" },
+      "source": { "can_modify_referencing_records": true }
+    }
+  }'
+```
+
+```js [JavaScript]
+const res = await fetch('http://localhost:7070/v1/postRecord', {
+  method: 'POST',
+  headers: { 'Authorization': `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    data: { title: 'Summer trip' },
+    config: {
+      collection: { name: 'albums', access_level: '05' },
+      source: { can_modify_referencing_records: true }
+    }
+  })
+});
+console.log(await res.json());
+```
+
+```python [Python]
+import json, urllib.request
+
+req = urllib.request.Request(
+    'http://localhost:7070/v1/postRecord',
+    data=json.dumps({
+        'data': {'title': 'Summer trip'},
+        'config': {
+            'collection': {'name': 'albums', 'access_level': '05'},
+            'source': {'can_modify_referencing_records': True}
+        }
+    }).encode(),
+    headers={'Authorization': f'Bearer {TOKEN}', 'Content-Type': 'application/json'})
+print(json.load(urllib.request.urlopen(req)))
+```
+
+```text [User shell]
+alice> post albums --level 05 --data '{"title":"Summer trip"}' --source '{"can_modify_referencing_records": true}'
+Saved record VZOat4r8kTnWBGAq
+```
+
+:::
+
+```json
+// Response
+{
+  "collection": { "access_level": "05", "name": "albums" },
+  "data": { "title": "Summer trip" },
+  "record_id": "VZOat4r8kTnWBGAq",
+  "source": {
+    "allow_granted_to_grant_others": false,
+    "can_modify_referencing_records": true,
+    "can_remove_referencing_records": false,
+    "only_granted_can_reference": false,
+    "prevent_multiple_referencing": false,
+    "referencing_index_restrictions": [],
+    "referencing_limit": null
+  },
+  "updated_by": null,
+  "user_id": "JFeCedoO"
+}
+```
+
+bob adds a photo to it: `bob> post photos --level 05 --ref VZOat4r8kTnWBGAq --index "album.order=3" --tags beach --data '{"caption":"sunset!!1"}'`, which saves `VZOat4rC0pLsvjJk`. alice fixes the caption. She sends only `data`; everything else of bob's photo stays:
+
+::: code-group
+
+```bash [curl]
+$ curl http://localhost:7070/v1/postRecord \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "data": { "caption": "Sunset at the pier" },
+    "config": { "record_id": "VZOat4rC0pLsvjJk" }
+  }'
+```
+
+```js [JavaScript]
+const res = await fetch('http://localhost:7070/v1/postRecord', {
+  method: 'POST',
+  headers: { 'Authorization': `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    data: { caption: 'Sunset at the pier' },
+    config: { record_id: 'VZOat4rC0pLsvjJk' }
+  })
+});
+console.log(await res.json());
+```
+
+```python [Python]
+import json, urllib.request
+
+req = urllib.request.Request(
+    'http://localhost:7070/v1/postRecord',
+    data=json.dumps({
+        'data': {'caption': 'Sunset at the pier'},
+        'config': {'record_id': 'VZOat4rC0pLsvjJk'}
+    }).encode(),
+    headers={'Authorization': f'Bearer {TOKEN}', 'Content-Type': 'application/json'})
+print(json.load(urllib.request.urlopen(req)))
+```
+
+```text [User shell]
+alice> update VZOat4rC0pLsvjJk --data '{"caption":"Sunset at the pier"}'
+Updated VZOat4rC0pLsvjJk  photos/05  [album.order=3]  tags:beach  ref:VZOat4r8kTnWBGAq  {"caption":"Sunset at the pier"}
+```
+
+:::
+
+```json
+// Response
+{
+  "collection": { "access_level": "05", "name": "photos" },
+  "data": { "caption": "Sunset at the pier" },
+  "index": [{ "name": "album.order", "value": 3 }],
+  "record_id": "VZOat4rC0pLsvjJk",
+  "reference": "VZOat4r8kTnWBGAq",
+  "tags": ["beach"],
+  "updated_by": "JFeCedoO",
+  "user_id": "nRcziH7v"
+}
+```
+
+The photo is still bob's (`user_id`); `updated_by` shows that alice made the last change, until bob saves it himself. Its `ip` and `agent` stay as bob left them.
+
+Anything other than `data`, `tags`, `index` or removing the reference is refused, with the first field that differs named:
+
+```text [User shell]
+alice> update VZOat4rC0pLsvjJk --level 00
+INVALID_REQUEST: The uploader of the referenced record can only change the data, tags and index of a record that references theirs, or unlink it (collection.access_level differs).
+```
+
+alice then takes the photo out of the album: she removes the reference and the album's index in one request. The photo stays in bob's `photos`, no longer in the album:
+
+::: code-group
+
+```bash [curl]
+$ curl http://localhost:7070/v1/postRecord \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "config": { "record_id": "VZOat4rC0pLsvjJk", "reference": null, "index": null }
+  }'
+```
+
+```js [JavaScript]
+const res = await fetch('http://localhost:7070/v1/postRecord', {
+  method: 'POST',
+  headers: { 'Authorization': `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    config: { record_id: 'VZOat4rC0pLsvjJk', reference: null, index: null }
+  })
+});
+console.log(await res.json());
+```
+
+```python [Python]
+import json, urllib.request
+
+req = urllib.request.Request(
+    'http://localhost:7070/v1/postRecord',
+    data=json.dumps({
+        'config': {'record_id': 'VZOat4rC0pLsvjJk', 'reference': None, 'index': None}
+    }).encode(),
+    headers={'Authorization': f'Bearer {TOKEN}', 'Content-Type': 'application/json'})
+print(json.load(urllib.request.urlopen(req)))
+```
+
+```text [User shell]
+alice> update VZOat4rC0pLsvjJk --ref "" --no-index
+Updated VZOat4rC0pLsvjJk  photos/05  tags:beach  {"caption":"Sunset at the pier"}
+```
+
+:::
+
+```json
+// Response
+{
+  "collection": { "access_level": "05", "name": "photos" },
+  "data": { "caption": "Sunset at the pier" },
+  "index": [],
+  "record_id": "VZOat4rC0pLsvjJk",
+  "reference": null,
+  "tags": ["beach"],
+  "updated_by": "JFeCedoO",
+  "user_id": "nRcziH7v"
+}
+```
+
+Now the photo points to nothing of alice's, so her right over it is gone: another change answers `NO_ACCESS: Only the uploader of record VZOat4rC0pLsvjJk can change it.`
+
+::: tip
+This is the rule for a shared album, a playlist or a family of remixes: the owner keeps the collection tidy (fixes captions, re-orders, takes items out) without deleting anyone's work. To let the owner delete the items instead, use [`can_remove_referencing_records`](#removing-referencing-records); the two settings are independent.
 :::
 
 ### Only granted users may reference
@@ -1123,6 +1339,7 @@ Saved record VZOat4oV20HIBGAq
   "record_id": "VZOat4oV20HIBGAq",
   "source": {
     "allow_granted_to_grant_others": false,
+    "can_modify_referencing_records": false,
     "can_remove_referencing_records": false,
     "only_granted_can_reference": false,
     "prevent_multiple_referencing": false,
@@ -1250,14 +1467,14 @@ Restrictions are checked when a record starts pointing to the target, on create 
 
 ### Unknown source keys
 
-Any key that is not one of the six rules is refused, so a typo never passes as a setting:
+Any key that is not one of the seven rules is refused, so a typo never passes as a setting:
 
 ```json
 // Response (400)
 {
   "error": {
     "code": "INVALID_REQUEST",
-    "message": "Unknown source key \"limit\". Allowed: referencing_limit, prevent_multiple_referencing, can_remove_referencing_records, only_granted_can_reference, allow_granted_to_grant_others, referencing_index_restrictions."
+    "message": "Unknown source key \"limit\". Allowed: referencing_limit, prevent_multiple_referencing, can_remove_referencing_records, can_modify_referencing_records, only_granted_can_reference, allow_granted_to_grant_others, referencing_index_restrictions."
   }
 }
 ```

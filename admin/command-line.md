@@ -346,5 +346,5 @@ Prints `ddbd` and the version.
 
 ```bash
 $ ddbd version
-ddbd 0.3.3
+ddbd 0.4.0
 ```

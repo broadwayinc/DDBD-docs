@@ -100,13 +100,13 @@ $ ddbd start
 ```
 
 ```
-DDBD 0.3.3  (schemaless, lexicographic, single binary)
+DDBD 0.4.0  (schemaless, lexicographic, single binary)
   data     /home/ubuntu/ddbd-data
   network  0.0.0.0:7070 (plain HTTP)
   admin    /home/ubuntu/ddbd-data/admin.sock (only OS user ubuntu)
   limits   indexes per record: unlimited · tags per record: unlimited · notifications kept 1d · private keys last 1h
   users 0 · records 0 · collections 0
-19:49:12  Ready. DDBD 0.3.3 on 0.0.0.0:7070 (plain HTTP)
+19:49:12  Ready. DDBD 0.4.0 on 0.0.0.0:7070 (plain HTTP)
 ```
 
 The server runs in this terminal and prints a line for every request. Leave it running and open a **second terminal** for the next steps. To stop it, press Ctrl-C here, or run `ddbd stop` from another terminal.
@@ -339,6 +339,7 @@ The answer is the saved record:
   "referenced_count": 0,
   "source": {
     "allow_granted_to_grant_others": false,
+    "can_modify_referencing_records": false,
     "can_remove_referencing_records": false,
     "only_granted_can_reference": false,
     "prevent_multiple_referencing": false,
@@ -351,6 +352,7 @@ The answer is the saved record:
   ],
   "unique_id": null,
   "updated": 1793387717579,
+  "updated_by": null,
   "uploaded": 1793387717579,
   "user_id": "POsNqsDQ"
 }
@@ -451,6 +453,7 @@ The answer is a page of records. `end_of_list: true` means there are no more:
       "referenced_count": 0,
       "source": {
         "allow_granted_to_grant_others": false,
+        "can_modify_referencing_records": false,
         "can_remove_referencing_records": false,
         "only_granted_can_reference": false,
         "prevent_multiple_referencing": false,
@@ -463,6 +466,7 @@ The answer is a page of records. `end_of_list: true` means there are no more:
       ],
       "unique_id": null,
       "updated": 1793387717579,
+      "updated_by": null,
       "uploaded": 1793387717579,
       "user_id": "POsNqsDQ"
     }

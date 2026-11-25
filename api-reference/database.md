@@ -49,6 +49,9 @@ Creates a record, or updates one when `config.record_id` is given. The writer se
             referencing_limit?: number | null;            // Default null (unlimited). Most records that may point here, 0 or more. 0 = no one may point here.
             prevent_multiple_referencing?: boolean;       // Default false. One pointing record per user.
             can_remove_referencing_records?: boolean;     // Default false. Deleting this record deletes the records pointing to it, and this record's uploader may delete them directly with deleteRecords.
+            /** Default false. This record's uploader may change the data, tags and index of other users' records pointing to it, or unlink them (reference: null). */
+            /** Turned on only at creation (or by the admin); can be turned off at any time. See Updating Records. */
+            can_modify_referencing_records?: boolean;
             only_granted_can_reference?: boolean;         // Default false. Only the uploader and users granted private access may point here.
             allow_granted_to_grant_others?: boolean;      // Default false. Granted users may grant private access to others.
             /** Every restriction must be met by a pointing record's indexes. A list, or null (none). A single object without the list is refused. */
@@ -75,7 +78,7 @@ Record // The saved record, every field present.
 
 See [Record](/api-reference/data-types#record)
 
-Update rules: only the uploader (or the admin) can update; a read-only record only by the admin; moving a record into or out of `**` only by its uploader. `updated` is set to now, `ip` to the caller's address, and the record's `agent` becomes the agent key's `{key_id, name}`, or `null` for a password session.
+Update rules: the uploader (or the admin) can update; the uploader of the record it points to, when that record has `source.can_modify_referencing_records`, can change its `data`, `tags` and `index` or unlink it (not a private or read-only record, nor one above their level; see [Updating Records](/database/update#the-referenced-record-s-uploader)); a read-only record only by the admin; moving a record into or out of `**` only by its uploader. `updated` is set to now, `ip` to the caller's address, and the record's `agent` becomes the agent key's `{key_id, name}`, or `null` for a password session; a change by the referenced record's uploader keeps `ip` and `agent` and sets `updated_by` to their user id.
 
 ::: warning
 On an update, `index` and `tags` replace the whole list, and `collection.subscription` replaces all five settings. `source` is the one part that merges: a `source` object changes only the keys it names.
@@ -203,7 +206,7 @@ alice> post products --level 05 --index price=1200 --index "title=Desk Lamp" --t
 |
 {
     code: "INVALID_REQUEST";
-    message: "Unknown source key \"<key>\". Allowed: referencing_limit, prevent_multiple_referencing, can_remove_referencing_records, only_granted_can_reference, allow_granted_to_grant_others, referencing_index_restrictions.";
+    message: "Unknown source key \"<key>\". Allowed: referencing_limit, prevent_multiple_referencing, can_remove_referencing_records, can_modify_referencing_records, only_granted_can_reference, allow_granted_to_grant_others, referencing_index_restrictions.";
 }
 |
 {
@@ -271,8 +274,33 @@ alice> post products --level 05 --index price=1200 --index "title=Desk Lamp" --t
 |
 {
     code: "NO_ACCESS";
-    // Update of a record the caller did not upload.
+    // Update of a record the caller did not upload, and that does not point to a record of theirs with can_modify_referencing_records.
     message: "Only the uploader of record <record id> can change it.";
+}
+|
+{
+    code: "INVALID_REQUEST";
+    // The referenced record's uploader asked for more than data, tags, index or reference: null. <field> is the first that differs:
+    // collection.name, collection.access_level, collection.subscription, readonly, unique_id, reference, source, source.<key>, notification.
+    message: "The uploader of the referenced record can only change the data, tags and index of a record that references theirs, or unlink it (<field> differs).";
+}
+|
+{
+    code: "NO_ACCESS";
+    // The referenced record's uploader tried to change a private record that points to theirs.
+    message: "Record <record id> is private (**); the uploader of the record it references cannot change a private record.";
+}
+|
+{
+    code: "NO_ACCESS";
+    // The referenced record's uploader tried to change a record above their level that points to theirs.
+    message: "You can change records at access levels up to <your level>; record <record id> is at <access level>.";
+}
+|
+{
+    code: "INVALID_REQUEST";
+    // An update turned source.can_modify_referencing_records from false to true (the admin may).
+    message: "source.can_modify_referencing_records can only be turned on when the record is created. Only the admin can turn it on for an existing record.";
 }
 |
 {

@@ -193,7 +193,7 @@ alice> post posts --subscription '{"upload_to_feed":true,"notify_subscribers":tr
 
 ### `update`
 
-Changes a record: yours, and not read-only. Only the options given change; everything else stays.
+Changes a record: yours, and not read-only, or another user's record that points to yours when yours has `can_modify_referencing_records` (its data, tags and index, or `--ref ""`; see [Updating Records](/database/update#the-referenced-record-s-uploader)). Only the options given change; everything else stays.
 
 ```
 update <record id> [--collection <collection>] [--level <level>] [--index <name=value>]... [--no-index] [--tags <list>] [--unique <unique id>] [--ref <record id>] [--readonly] [--data '<json>'] [--source '<json>'] [--subscription '<json>'] [--json]

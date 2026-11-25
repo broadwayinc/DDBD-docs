@@ -82,6 +82,7 @@ Saved record VZOat4UKP7DxBGAq
   "referenced_count": 0,
   "source": {
     "allow_granted_to_grant_others": false,
+    "can_modify_referencing_records": false,
     "can_remove_referencing_records": false,
     "only_granted_can_reference": false,
     "prevent_multiple_referencing": false,
@@ -91,6 +92,7 @@ Saved record VZOat4UKP7DxBGAq
   "tags": [],
   "unique_id": null,
   "updated": 1793235375794,
+  "updated_by": null,
   "uploaded": 1793235375794,
   "user_id": "JFeCedoO"
 }
@@ -108,6 +110,7 @@ This is the full record shape. The other responses on this page leave out fields
 | `referenced_count` | how many records point to this one |
 | `uploaded`, `updated` | times in milliseconds |
 | `ip` | the address of the last writer |
+| `updated_by` | who made the last change when it was not the uploader (see [Updating Records](/database/update#who-may-update-a-record)); `null` on a new record |
 | `data` | the data you sent (object keys come back in alphabetical order) |
 
 ::: tip

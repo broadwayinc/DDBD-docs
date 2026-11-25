@@ -9,7 +9,7 @@ What [`postRecord`](/api-reference/database#postrecord) answers, and what `list`
 ```ts
 type Record = {
     record_id: string;      // 16 characters: 7 for the upload time, 5 random, 4 taken from the uploader's id. Record ids sort by upload time.
-    user_id: string;        // The uploader. Only the uploader (or the admin) can change or delete the record.
+    user_id: string;        // The uploader. It never changes. See Updating Records and Deleting Records for who else may change or delete the record.
     agent: { key_id: string; name: string } | null; // The agent key that last wrote the record; null when a password session did.
                             // Records written before key ids were kept hold the key name as a plain string.
     collection: {
@@ -21,12 +21,15 @@ type Record = {
     tags: string[];         // [] when none.
     reference: string | null; // Record id of the record this one points to. Always a record id, even when a unique id was given. Cleared to null in the background when the target is deleted without can_remove_referencing_records.
     unique_id: string | null;
-    source: Source;         // Rules for records pointing to this one. All six keys always present.
+    source: Source;         // Rules for records pointing to this one. All seven keys always present.
     readonly: boolean;      // true: only the admin can change or delete it.
     referenced_count: number; // How many records point to this one. Exact on the record itself; sorting by $referenced_count can lag for a moment.
     uploaded: number;       // Upload time in ms.
     updated: number;        // Time of the last change in ms. Equal to uploaded until the first update.
-    ip: string;             // Address of the last writer. Behind a reverse proxy this is the proxy's address.
+    /** Who made the last change when it was not the uploader: the user id of the referenced record's uploader */
+    /** (source.can_modify_referencing_records), or "admin". null when the uploader made it; the uploader's next save clears it. */
+    updated_by: string | null;
+    ip: string;             // Address of the last writer (a change by the referenced record's uploader keeps it). Behind a reverse proxy this is the proxy's address.
     data: any;              // The record's data: any JSON value, null when none was given.
 }
 ```
@@ -45,11 +48,12 @@ type Record = {
   "tags": ["sale"],
   "reference": null,
   "unique_id": "sku-1042",
-  "source": { "referencing_limit": null, "prevent_multiple_referencing": false, "can_remove_referencing_records": false, "only_granted_can_reference": false, "allow_granted_to_grant_others": false, "referencing_index_restrictions": [] },
+  "source": { "referencing_limit": null, "prevent_multiple_referencing": false, "can_remove_referencing_records": false, "can_modify_referencing_records": false, "only_granted_can_reference": false, "allow_granted_to_grant_others": false, "referencing_index_restrictions": [] },
   "readonly": false,
   "referenced_count": 0,
   "uploaded": 1793232752327,
   "updated": 1793232752327,
+  "updated_by": null,
   "ip": "203.0.113.5",
   "data": { "color": "red" }
 }
@@ -214,13 +218,14 @@ A pointing record that fails any entry is refused with `REFERENCE_RESTRICTED`.
 
 ## Source
 
-The `source` of a [Record](#record): rules for records that point to it. All six keys are always present in an answer; in a request every key is optional.
+The `source` of a [Record](#record): rules for records that point to it. All seven keys are always present in an answer; in a request every key is optional.
 
 ```ts
 type Source = {
     referencing_limit: number | null;     // Most records that may point here. null: unlimited. 0: none.
     prevent_multiple_referencing: boolean; // One pointing record per user.
     can_remove_referencing_records: boolean; // Deleting this record deletes the records pointing to it, and its uploader may delete them directly.
+    can_modify_referencing_records: boolean; // Its uploader may change the data, tags and index of other users' records pointing to it, or unlink them.
     only_granted_can_reference: boolean;  // Only the uploader and granted users may point here.
     allow_granted_to_grant_others: boolean; // Granted users may grant private access to others.
     referencing_index_restrictions: Restriction[]; // [] when none.

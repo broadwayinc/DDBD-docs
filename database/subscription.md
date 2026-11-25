@@ -535,7 +535,7 @@ A record's `config.collection.subscription` in [`postRecord`](/api-reference/dat
 | `is_subscription_record` | only the uploader and the uploader's subscribers who are not blocked can read the record; the record's access level applies as well. Queries find it only with `collection.subscription` set to the uploader's id; a lookup by `record_id` also works |
 | `upload_to_feed` | when the record is created, it goes into the feed of the subscribers who chose `get_feed` and are not blocked |
 | `notify_subscribers` | when the record is created with a `notification`, the subscribers who chose `get_notified` and are not blocked receive it live. Without `notification` nothing is sent |
-| `feed_referencing_records` | when another user creates a record that points to this one, that record goes into **this record's uploader's** feed |
+| `feed_referencing_records` | when another user creates a record that points to this one, that record goes into **this record's uploader's** feed; it stays there while it still points to this one |
 | `notify_referencing_records` | when another user creates a record that points to this one, **this record's uploader** is notified |
 
 The first three are about the uploader's subscribers. The last two go the other way: they bring replies to the uploader of the record being replied to.

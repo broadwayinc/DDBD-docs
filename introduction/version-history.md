@@ -4,6 +4,31 @@ The newest version is at `https://cdn.broadwayinc.com/get/ddbd/latest`. `ddbd ve
 To upgrade, install the new version over the old one ([Operations](/admin/operations)) and restart:
 `ddbd restart --data <folder>`.
 
+## 0.4.0
+
+2026-11-25
+
+**The referenced record's uploader can edit the records that point to it.** A record posted with
+`source: { can_modify_referencing_records: true }` lets its uploader change the `data`, `tags` and `index` of other
+users' records that point to it, and unlink them (`reference: null`), with an ordinary `postRecord` update. Nothing
+else of those records can change: collection, level, subscription settings, unique id, read-only flag, source rules
+and notification must stay as stored. Private records, read-only records and records above the editor's level are
+refused. The setting can be turned on only when the record is created (or by the admin), so whoever points to it can
+see it; it can be turned off at any time. See
+[Updating Records](/database/update#the-referenced-record-s-uploader) and
+[Editing referencing records](/database/referencing#editing-referencing-records).
+
+**New record field `updated_by`.** It names who made the last change when that was not the uploader: the user id of
+the referenced record's uploader, or `"admin"`. It is `null` otherwise, and the uploader's next save clears it. Such a
+change keeps the record's `ip` and `agent`. Records saved by older versions read `updated_by: null`; exports carry it.
+
+**A record leaves the feed of a record it no longer points to.** With `feed_referencing_records`, a record pointing to
+yours shows in your [feed](/database/subscription). Once its reference is removed or moved to another record, it no
+longer shows there (unless you subscribe to its uploader and it was posted to the feed).
+
+A data folder used by 0.3.3 opens as it is. Older versions can open a data folder written by 0.4.0, but they do not
+know the new setting or field, and a record they save loses both.
+
 ## 0.3.3
 
 2026-11-16

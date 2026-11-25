@@ -243,7 +243,8 @@ Only the fields you send change. This is what each one does when it is present:
         /** target's referencing_index_restrictions. */
         reference?: string | { record_id: string } | { unique_id: string } | null;
         /** Default: kept. An object changes only the rules it names; the other rules keep their values. */
-        /** null resets every rule to its default. */
+        /** null resets every rule to its default. can_modify_referencing_records can be turned off at any */
+        /** time, but turned on only when the record is created (or by the admin). */
         source?: object | null;
         /** Default: kept. Sets the read-only flag. Once true, only the admin can change or delete the record. */
         readonly?: boolean;
@@ -254,7 +255,7 @@ Only the fields you send change. This is what each one does when it is present:
 }
 ```
 
-Three fields on the record itself change on every update: `updated` is set to now, `ip` to the caller's address, and `agent` to the agent key that made the change, as `{key_id, name}` (`null` for a password session; a change by the admin keeps the old value).
+Fields on the record itself change on every update: `updated` is set to now, `ip` to the caller's address, and `agent` to the agent key that made the change, as `{key_id, name}` (`null` for a password session; a change by the admin keeps the old value). `updated_by` is cleared to `null` when the uploader saves the record, and set to `"admin"` when the admin does. A change by the [referenced record's uploader](#the-referenced-record-s-uploader) keeps `ip` and `agent` as they were and sets `updated_by` to that user's id.
 
 An update never puts the record into feeds and never sends notifications, whatever its `collection.subscription` settings. See [Subscriptions](/database/subscription).
 
@@ -681,6 +682,7 @@ Updated VZOat4m1c1X6BGAq  polls/05  {"question":"Rate the lamp"}
   "referenced_count": 1,
   "source": {
     "allow_granted_to_grant_others": false,
+    "can_modify_referencing_records": false,
     "can_remove_referencing_records": true,
     "only_granted_can_reference": false,
     "prevent_multiple_referencing": true,
@@ -701,18 +703,40 @@ Updated VZOat4m1c1X6BGAq  polls/05  {"question":"Rate the lamp"}
 
 ## Who may update a record
 
-- **The uploader.** Only the user who uploaded a record can change it.
+- **The uploader.** The user who uploaded a record can change all of it.
+- **The referenced record's uploader**, when that record has `source.can_modify_referencing_records`, can change some of the records that point to it. See [below](#the-referenced-record-s-uploader).
 - **The admin.** The operating system user who runs DDBD can change any record from the web admin or its admin API. No network user ever has admin powers, whatever their level.
 - **Read-only records** (`readonly: true`) can be changed by the admin only, not even by the uploader.
 - **Moving into or out of `"**"`** (private) can be done only by the uploader, not by the admin.
 - **Agent keys** write as their user, within the key's limits: a `read_only` key refuses every write, a key with `max_level` cannot move a record above that level, a key without `private` cannot change a `"**"` record or move a record into or out of `"**"`, and a key limited to some collections cannot update records in, or move records to, other collections. See [Access Levels](/database/access-levels).
 - A record cannot reference itself.
 
+### The referenced record's uploader
+
+alice posts record A with `source: { can_modify_referencing_records: true }`. From then on, alice may change the records of other users that point to A, within these limits:
+
+- **What alice may change:** `data`, `tags` and `index`, and the reference itself, but only to remove it (`reference: null`, or `--ref ""` in the User Shell). Every other field must stay as stored: `collection` (name, level, subscription settings), `unique_id`, `readonly`, `source`, `notification`, and `reference` pointed at any other record. Sending a value again unchanged is fine, so a client that sends the whole config on every save keeps working. The first field that differs is named in the error.
+- **Which records:** only records that point to A now. After alice removes the reference, the record no longer points to A and the right is gone.
+- **Not private records.** A `"**"` record holds data only its uploader (and the users they granted) should hold; alice cannot change it.
+- **Not read-only records.** Only the admin changes those, as for everyone.
+- **Not above alice's level.** The right is to edit, not to reach higher: a record at a level above alice's own is refused.
+- **A's other rules still apply.** A changed `index` must still meet A's `referencing_index_restrictions` while the record points to A.
+- **The record stays its uploader's.** `user_id`, `ip`, `agent` and the record id do not change. `updated_by` is set to alice's user id, so readers can see who made the change; the uploader's next save clears it.
+- **Agent keys** of alice act within their own limits (collections, `max_level`, `read_only`).
+
+`can_modify_referencing_records` can be set only when A is created, so everyone who points to A could see it was on. The uploader may turn it off later with `source: { can_modify_referencing_records: false }`; turning it on for an existing record is refused, except for the admin. With it off, alice has no right over the records that point to A, but [`can_remove_referencing_records`](/database/referencing#removing-referencing-records) still decides whether she may delete them.
+
+An example, with the full request and answer: [Editing referencing records](/database/referencing#editing-referencing-records).
+
 ## Errors
 
 | status | code | message | when |
 |---|---|---|---|
-| 403 | `NO_ACCESS` | `Only the uploader of record VZOat4bWCVbRBGAq can change it.` | you are not the uploader |
+| 403 | `NO_ACCESS` | `Only the uploader of record VZOat4bWCVbRBGAq can change it.` | you are not the uploader, and the record does not point to a record of yours with `can_modify_referencing_records` |
+| 400 | `INVALID_REQUEST` | `The uploader of the referenced record can only change the data, tags and index of a record that references theirs, or unlink it (collection.access_level differs).` | you changed another user's record that points to yours, and asked for more than `data`, `tags`, `index` or `reference: null`; the field in brackets is the first one that differs |
+| 403 | `NO_ACCESS` | `Record VZOat4nH2kQwvjJk is private (**); the uploader of the record it references cannot change a private record.` | the other user's record that points to yours is private |
+| 403 | `NO_ACCESS` | `You can change records at access levels up to 05; record VZOat4nH2kQwvjJk is at 09.` | the other user's record that points to yours is above your level |
+| 400 | `INVALID_REQUEST` | `source.can_modify_referencing_records can only be turned on when the record is created. Only the admin can turn it on for an existing record.` | you tried to turn the setting on for an existing record |
 | 403 | `NO_ACCESS` | `Record VZOat4ixBwfABGAq is read-only; only the admin can change it.` | the record has `readonly: true` |
 | 403 | `NO_ACCESS` | `You can post at access levels up to 05 (or ** for private); 09 is above that.` | the new `access_level` is above your level |
 | 403 | `NO_ACCESS` | `You cannot reference record VZOat4j7WgY5BGAq: you cannot read it.` | the new `reference` points to a record you cannot read |
