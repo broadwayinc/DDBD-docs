@@ -8,9 +8,25 @@ Every user and every record has an access level, a two-digit number from `"00"` 
 - **A record can be private**, with the level `"**"`. A private record can be read by its writer, by the users the writer grants access to, and by a user holding a private access key for it.
 - **A grant opens one record to one user**: a private record, or a record above that user's level.
 
-Level `00` is the lowest level, not an open one: every request needs an account, so a `00` record is readable by every user of the database, and by nobody else. No network user ever has admin powers, whatever their level; only the operating system user who runs DDBD is the admin.
+Level `00` is public: every user of the database reads it, and a [`getRecords` query that names level `00`](#public-records-level-00) can be sent without signing in, so anyone who can reach the server reads `00` records that way. Every other request needs an account. Put a record at `01` or higher, or make it private, when only users of the database may read it. No network user ever has admin powers, whatever their level; only the operating system user who runs DDBD is the admin.
 
 `whoami` returns a user's `access_level` and `effective_access_level`, the level in force, which is lower when an agent key with `max_level` is used.
+
+## Public records (level 00)
+
+A `getRecords` query whose `collection` names level `"00"` reads public records, and needs no token:
+
+```bash
+$ curl http://localhost:7070/v1/getRecords \
+    -H "Content-Type: application/json" \
+    -d '{"query": {"collection": {"name": "products", "access_level": "00"}}}'
+```
+
+```
+{"end_of_list":true,"list":[{"agent":null,"collection":{"access_level":"00","name":"products","subscription":{"feed_referencing_records":false,"is_subscription_record":false,"notify_referencing_records":false,"notify_subscribers":false,"upload_to_feed":false}},"data":{"name":"Desk lamp","price":25},"index":[],"ip":"127.0.0.1","readonly":false,"record_id":"VcUS8hpq9y9TN5sf","reference":null,"referenced_count":0,"source":{"allow_granted_to_grant_others":false,"can_modify_referencing_records":false,"can_remove_referencing_records":false,"only_granted_can_reference":false,"prevent_multiple_referencing":false,"referencing_index_restrictions":[],"referencing_limit":null},"tags":["sale"],"unique_id":null,"updated":1796070347453,"updated_by":null,"uploaded":1796070347453,"user_id":"7sgUJIsU"}],"start_key":"end"}
+```
+
+Such a query may add a `tag`, an `index` condition and `fetch` (paging, order), like any query. It answers only the collection's level-`00` records, never private or subscription records, and it skips the session and the access check of each record, so it is also the fastest way to read public data, signed in or not. It is a public query only when it names level `"00"` and has no `reference`, `record_id`, `unique_id`, `private_key`, `collection.subscription` or `$user_id` index; any other request without a token answers `401 UNAUTHORIZED` `"Sign in first: send Authorization: Bearer <session token or agent key>."`, as the same query does without `access_level: "00"`. On the [socket](/api-reference/connection#the-socket-without-http), a public query works before `login` too.
 
 ## Who can read what
 

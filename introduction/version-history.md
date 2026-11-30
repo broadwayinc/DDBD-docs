@@ -8,6 +8,14 @@ To upgrade, install the new version over the old one ([Operations](/admin/operat
 
 2026-11-30
 
+**Public records can be read without signing in.** A `getRecords` query whose `collection` names level `"00"`
+(`{"name": ..., "access_level": "00"}`) now needs no token, over HTTP and on the socket, and it skips the session and
+the per-record access check, so it is also the fastest way to read public data. It answers only the collection's
+level-`00` records, never private or subscription records; every other request still needs an account.
+**Level `00` records are now public:** anyone who can reach the server can read them with such a query. Move records
+that only users of the database may read to level `01` or higher, or make them private, before upgrading. See
+[Public records](/database/access-levels#public-records-level-00).
+
 **Requests are faster.** Every request used to read its caller's user record from disk to learn their username
 and access level. DDBD now keeps those two for the users who made requests since the last change to any user, and
 forgets all of them as soon as one user changes, so a new level, a deleted user or a revoked agent key still takes
@@ -16,7 +24,7 @@ Reading records, writing answers and handling requests on the [socket](/api-refe
 also do less copying. The answers are the same as before, byte for byte.
 
 Nothing in the data or the settings changed: a data folder used by 0.4.2 opens as it is, and 0.4.2 opens a data
-folder used by 0.4.3.
+folder used by 0.4.3 (where level `00` records again need an account).
 
 ## 0.4.2
 
