@@ -12,7 +12,7 @@ This page covers what every method shares: how a call is made, trusting the cert
 | Unknown keys | [`postRecord`](/api-reference/database#postrecord) and [`postRecords`](/api-reference/database#postrecords) refuse unknown keys in `config`, `config.collection` and `config.source`; [`getRecords`](/api-reference/database#getrecords) refuses them in `query` and `query.index`. The answer is `400 INVALID_REQUEST` `"Unknown <object> key \"<key>\". Allowed: ..."`. The methods whose body is `{query, fetch}` ([`getRecords`](/api-reference/database#getrecords), [`getCollections`](/api-reference/database#getcollections), [`getTags`](/api-reference/database#gettags), [`getIndexes`](/api-reference/database#getindexes), [`getUniqueId`](/api-reference/database#getuniqueid), [`getFeed`](/api-reference/database#getfeed)) refuse any key at the top of the body other than `query` and `fetch`: `400 INVALID_REQUEST` `"Unknown key \"<key>\". The body is {\"query\": {...}, \"fetch\": {...}}; query fields go inside query."`. Other methods ignore keys they do not use. |
 | Body size | Request bodies have no size limit. |
 | Answers | JSON with status 200, or an error envelope with its status (see [Errors](#errors)). |
-| GET | `GET /v1/listen` is the only GET method (see [`listen`](/api-reference/database#listen)). `GET /v1` answers `{name, version}`. `GET /` serves the web admin. Any HTTP method other than POST on `/v1/<method>` answers `405 METHOD` `"Use POST for /v1/<method>."`. A path outside `/v1/` answers `404 NOT_FOUND`. |
+| GET | `GET /v1/listen` is the only GET method (see [`listen`](/api-reference/database#listen)). `GET /v1` answers `{name, version}`. `GET /` serves the web admin. Any HTTP method other than POST on `/v1/<method>` answers `405 METHOD` `"Use POST for /v1/<method>."`, except the browser's `OPTIONS` preflight from a site listed in `cors_origins` (see [Calling from a browser](#calling-from-a-browser)). A path outside `/v1/` answers `404 NOT_FOUND`. |
 | Plain HTTP when TLS is on | A plain `http://` request is refused, never redirected, and not run. GET and HEAD get `400` with the text `This server only speaks HTTPS. Open https://<server address><path> instead.` Any other method gets `400 USE_HTTPS` naming the `https://` address. See [Operations](/admin/operations#plain-http-on-a-tls-port). |
 | Certificate | With `--tls`, `init` makes a self-signed certificate and prints its SHA-256 fingerprint; without it, the server speaks plain HTTP and there is no certificate. See [Trusting the certificate](#trusting-the-certificate). |
 | Browsers | Only pages that DDBD serves itself can call it from a browser. See [Calling from a browser](#calling-from-a-browser). |
@@ -82,7 +82,18 @@ This applies when DDBD serves HTTPS itself (`init --tls`, or `tls = true`). `ini
 
 ## Calling from a browser
 
-Pages that DDBD serves itself (the [Web Admin](/admin/web-admin)) call `/v1/...` directly. A page from any other site cannot call DDBD from the browser: DDBD sends no cross-origin (CORS) headers and answers the browser's `OPTIONS` preflight with `405`. Call it from your own server instead, or serve your page and DDBD from the same origin through a proxy (see [Behind a TLS proxy](/admin/operations#behind-a-tls-proxy)).
+Pages that DDBD serves itself (the [Web Admin](/admin/web-admin)) call `/v1/...` directly. A page from another site calls DDBD from the browser when that site is listed in the `cors_origins` [setting](/admin/settings):
+
+```toml
+# <data folder>/ddbd.toml
+cors_origins = ["https://app.example.com", "http://localhost:5173"]
+```
+
+A site is written as its address without a path: `http://` or `https://`, the host, and the port when it is not the default one. `"*"` lets every site in. The setting applies as soon as it is saved in the Web Admin's Settings page, or at the next start when you edit the file.
+
+For a listed site, DDBD answers the browser's `OPTIONS` preflight with `204` and adds `Access-Control-Allow-Origin` to its answers, so the page can read them. The page then signs in with [`login`](#login) and sends its token in the `Authorization` header like any other client, and DDBD checks every request against that user's access, as it does for a server. [`listen`](/api-reference/database#listen) works too, with `?token=`, because a browser's `EventSource` cannot send headers. The Web Admin's own methods (`adminLogin`, `adminLogout`, `admin`, `adminInfo`) never answer another site.
+
+The setting is empty by default: a page from any other site cannot call DDBD, DDBD sends no cross-origin (CORS) headers, and it answers the preflight with `405`. Then call DDBD from your own server, or serve your page and DDBD from the same origin through a proxy (see [Behind a TLS proxy](/admin/operations#behind-a-tls-proxy)).
 
 ## login
 

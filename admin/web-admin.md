@@ -130,6 +130,10 @@ The server's [settings](/admin/settings). Cards marked **applies now** take effe
 
 ![The Settings screen](/images/web-admin/settings.png)
 
+Lower down, the **Browsers** card holds `cors_origins`: the sites whose pages may call DDBD straight from the browser, separated by spaces (see [Calling from a browser](/api-reference/connection#calling-from-a-browser)). It applies as soon as you save.
+
+![The Browsers card on the Settings screen, between Network and Storage](/images/web-admin/settings-browsers.png)
+
 ### Tools
 
 Work on the whole database:

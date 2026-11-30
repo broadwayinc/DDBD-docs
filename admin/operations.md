@@ -338,7 +338,7 @@ The Web Admin pages and files, the Overview page's own log requests, and command
 
 ### Where the lines go
 
-The server writes to its standard output. Where that lands depends on how it was started:
+The server writes to its standard output, from a background thread that writes the waiting lines together, so a request never waits for its log line. A normal stop writes every line first. If the process is killed (`kill -9`, a crash, a power loss), the lines of its last moments may be missing. Where the output lands depends on how the server was started:
 
 | started how | the log is |
 |---|---|
