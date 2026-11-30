@@ -146,6 +146,8 @@ A wrong password counts toward the [failed-login slowdown](#failed-login-slowdow
 }
 ```
 
+Requests on one connection run one after another. Each connection has its own thread in DDBD, so a slow request holds up only its own connection; an app server that wants requests to run at the same time opens several connections, as it would keep a pool of PostgreSQL connections.
+
 The answer line is what the HTTP API answers for that method. An error is a line with `{"error": {"code", "message"}}`, as over HTTP, and the connection stays open for the next request. A line must not contain a raw line break: JSON writes one inside a string as `\n`, so this only matters when you build the line by hand.
 
 The socket does not serve [`listen`](/api-reference/database#listen) (use it over HTTP), the Web Admin's own methods (`adminLogin`, `adminLogout`, `admin`, `adminInfo`), or admin commands, which go through the [admin socket](/admin/admin-shell). Requests on the socket are logged like HTTP requests (see [Reading the log](/admin/operations#reading-the-log)).
