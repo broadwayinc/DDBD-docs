@@ -4,6 +4,29 @@ The newest version is at `https://cdn.broadwayinc.com/get/ddbd/latest`. `ddbd ve
 To upgrade, install the new version over the old one ([Operations](/admin/operations)) and restart:
 `ddbd restart --data <folder>`.
 
+## 0.4.1
+
+2026-11-30
+
+**Fetching records is about twice as fast.** `getRecords` now writes each record straight into the answer instead
+of building it in memory, copying it and converting it to text afterwards, and it reads the records of a page in one
+batch. The answers are the same as before, byte for byte.
+
+**Pages from other sites can call DDBD from the browser.** The new `cors_origins` setting lists the sites whose
+pages may call the API directly, such as `["https://app.example.com"]`. For those sites DDBD answers the browser's
+preflight and adds the headers that let the page read its answers. The setting is empty by default, so nothing changes
+until you set it, and the Web Admin's own methods never answer another site. Set it in `ddbd.toml` or on the
+**Browsers** card of the Web Admin's Settings page, where it applies at once. See
+[Calling from a browser](/api-reference/connection#calling-from-a-browser).
+
+**Smaller changes.** Queries find the access levels a collection uses in memory instead of reading them from disk,
+and saving a record writes a level mark only the first time its collection uses that level. Log lines are written by
+a background thread, so a request never waits for its log line; a normal stop writes every line, but a crash may lose
+the lines of its last moments.
+
+A data folder used by 0.4.0 opens as it is. 0.4.0 can open a data folder used by 0.4.1: it ignores `cors_origins`, and
+saving settings from its Web Admin removes the setting from `ddbd.toml`.
+
 ## 0.4.0
 
 2026-11-25
