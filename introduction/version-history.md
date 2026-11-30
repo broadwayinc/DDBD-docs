@@ -16,6 +16,13 @@ methods or admin commands. It is off until the `socket_port` setting names a por
 default (`socket_bind`), because it speaks plain TCP. No library is needed: the standard library of Node.js or Python,
 or `nc`, is enough. See [The socket (without HTTP)](/api-reference/connection#the-socket-without-http).
 
+A data folder used by 0.4.1 opens as it is. 0.4.1 can open a data folder used by 0.4.2: it ignores `socket_port` and
+`socket_bind`, and saving settings from its Web Admin removes them from `ddbd.toml`.
+
+## 0.4.1
+
+2026-11-30
+
 **Fetching records is about twice as fast.** `getRecords` now writes each record straight into the answer instead
 of building it in memory, copying it and converting it to text afterwards, and it reads the records of a page in one
 batch. The answers are the same as before, byte for byte.
@@ -32,8 +39,8 @@ and saving a record writes a level mark only the first time its collection uses 
 a background thread, so a request never waits for its log line; a normal stop writes every line, but a crash may lose
 the lines of its last moments.
 
-A data folder used by 0.4.0 opens as it is. 0.4.0 can open a data folder used by 0.4.2: it ignores `cors_origins`,
-`socket_port` and `socket_bind`, and saving settings from its Web Admin removes them from `ddbd.toml`.
+A data folder used by 0.4.0 opens as it is. 0.4.0 can open a data folder used by 0.4.1: it ignores `cors_origins`, and
+saving settings from its Web Admin removes the setting from `ddbd.toml`.
 
 ## 0.4.0
 
