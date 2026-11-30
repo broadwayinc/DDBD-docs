@@ -4,6 +4,20 @@ The newest version is at `https://cdn.broadwayinc.com/get/ddbd/latest`. `ddbd ve
 To upgrade, install the new version over the old one ([Operations](/admin/operations)) and restart:
 `ddbd restart --data <folder>`.
 
+## 0.4.3
+
+2026-11-30
+
+**Requests are faster.** Every request used to read its caller's user record from disk to learn their username
+and access level. DDBD now keeps those two for the users who made requests since the last change to any user, and
+forgets all of them as soon as one user changes, so a new level, a deleted user or a revoked agent key still takes
+effect on the very next request. Only the user id, username and level are kept in memory, never password hashes.
+Reading records, writing answers and handling requests on the [socket](/api-reference/connection#the-socket-without-http)
+also do less copying. The answers are the same as before, byte for byte.
+
+Nothing in the data or the settings changed: a data folder used by 0.4.2 opens as it is, and 0.4.2 opens a data
+folder used by 0.4.3.
+
 ## 0.4.2
 
 2026-11-30
