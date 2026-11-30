@@ -27,6 +27,13 @@ export default defineConfig({
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     ['meta', { name: 'theme-color', content: '#ffffff' }],
+    // The page text is JetBrains Mono. Its file is found only after the stylesheet is read, so without this
+    // the page first draws in a fallback font and then jumps when the file arrives. The preload starts the
+    // download at once, and the script keeps the page hidden until the font is in (or has failed to load),
+    // so the page appears once, in its own font. Without JavaScript the page shows as before.
+    ['link', { rel: 'preload', href: '/fonts/jetbrains-mono-latin.woff2', as: 'font', type: 'font/woff2', crossorigin: '' }],
+    ['style', {}, 'html.dd-font-wait #app{visibility:hidden}'],
+    ['script', {}, `(function(){if(!window.FontFace||!document.fonts)return;var d=document.documentElement;d.classList.add('dd-font-wait');var show=function(){d.classList.remove('dd-font-wait')};new FontFace('JetBrains Mono','url(/fonts/jetbrains-mono-latin.woff2) format("woff2")',{weight:'400 600'}).load().then(function(f){document.fonts.add(f);show()},show)})()`],
     // An address without a file extension (a link from before pages ended in .html, such as
     // /introduction/getting-started) reaches the 404 page on this host. Send it on to the .html page.
     // Pages served normally end in .html, so this does nothing there.

@@ -1,4 +1,6 @@
-import DefaultTheme from 'vitepress/theme'
+// without-fonts: the site sets JetBrains Mono everywhere (custom.css), so VitePress's Inter is never used;
+// the plain import would still preload and ship it.
+import DefaultTheme from 'vitepress/theme-without-fonts'
 import type { Theme } from 'vitepress'
 import { inBrowser } from 'vitepress'
 import './custom.css'

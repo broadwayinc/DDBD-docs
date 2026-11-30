@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import CmdLine from './CmdLine.vue'
-import HeroDiagram from './HeroDiagram.vue'
+import WbacDiagram from './WbacDiagram.vue'
 import KeysDiagram from './KeysDiagram.vue'
 import ProblemDiagram from './ProblemDiagram.vue'
 import { EXAMPLES, current } from './keysExamples'
@@ -14,13 +14,6 @@ const ex = computed(() => EXAMPLES[current.value])
 const dataPairs = computed(() => Object.entries(ex.value.data))
 const INSTALL = 'curl -fsSL https://cdn.broadwayinc.com/get/ddbd/v1 | sudo sh'
 const BREW = 'brew install broadwayinc/ddbd/ddbd'
-
-const access = [
-  { t: 'Access levels', link: '/database/access-levels.html', d: 'Every user has an access\u00a0level from 00\u00a0to\u00a099, set by the admin. A record saved at access\u00a0level\u00a005 can be read by users at\u00a005 and above. Nobody saves above their own access\u00a0level.' },
-  { t: 'Private records', link: '/database/access-levels.html#who-can-read-what', d: 'A record at access\u00a0level\u00a0** can be read only by its writer and the users the writer grants it to.' },
-  { t: 'Grants and access keys', link: '/database/access-levels.html#granting-access-to-a-record', d: 'Share one record with named users, or hand out a private access key that opens it for a limited time.' },
-  { t: 'Rules for references', link: '/database/referencing.html', d: 'A record decides who may point to it: how many records, one per user, or only with certain index values.' },
-]
 
 // 00 · The solution: no server in the middle. What writer-based access control (WBAC) gives you.
 const solution = [
@@ -89,9 +82,9 @@ const steps = [
           </ul>
         </div>
         <figure class="hero-fig">
-          <HeroDiagram />
-          <figcaption>The writer sets each record's access level. A reader's query covers only the access levels that reader
-            may read, so it never reaches the rest.</figcaption>
+          <WbacDiagram />
+          <figcaption>The user who writes a record decides who can read it, and DDBD checks it on every read.
+            There are no access policies for an admin to write or keep up to date.</figcaption>
         </figure>
       </div>
     </section>
@@ -156,26 +149,10 @@ const steps = [
       </div>
     </section>
 
-    <!-- 02 access -->
+    <!-- 02 agents -->
     <section class="sec alt-bg">
       <div class="wrap">
-        <p class="num">02 · Access</p>
-        <h2>Access rules belong to each record</h2>
-        <p class="intro">The user who writes a record decides who can read it, and DDBD checks it on every read.
-          There are no access policies for an admin to write or keep up to date.</p>
-        <div class="cards four">
-          <a v-for="c in access" :key="c.t" class="card" :href="c.link">
-            <h3>{{ c.t }}</h3>
-            <p>{{ c.d }}</p>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- 03 agents -->
-    <section class="sec">
-      <div class="wrap">
-        <p class="num">03 · Agents</p>
+        <p class="num">02 · Agents</p>
         <div class="split reverse agents">
           <figure class="fig">
             <AgentDiagram />
@@ -210,10 +187,10 @@ const steps = [
       </div>
     </section>
 
-    <!-- 04 encryption -->
-    <section class="sec alt-bg">
+    <!-- 03 encryption -->
+    <section class="sec">
       <div class="wrap">
-        <p class="num">04 · Encryption</p>
+        <p class="num">03 · Encryption</p>
         <div class="split">
           <div>
             <h2>Data the admin cannot read</h2>
@@ -231,13 +208,13 @@ const steps = [
       </div>
     </section>
 
-    <!-- 05 performance -->
-    <PerfSection />
+    <!-- 04 performance -->
+    <PerfSection class="alt-bg" />
 
-    <!-- 06 simple -->
-    <section class="sec alt-bg">
+    <!-- 05 simple -->
+    <section class="sec">
       <div class="wrap">
-        <p class="num">06 · Operation</p>
+        <p class="num">05 · Operation</p>
         <h2>Small to run</h2>
         <div class="cards grid3">
           <div v-for="c in simple" :key="c.t" class="card flat">
@@ -248,10 +225,10 @@ const steps = [
       </div>
     </section>
 
-    <!-- 07 web admin -->
-    <section class="sec">
+    <!-- 06 web admin -->
+    <section class="sec alt-bg">
       <div class="wrap">
-        <p class="num">07 · Web admin</p>
+        <p class="num">06 · Web admin</p>
         <div class="admin-head">
           <h2>Run it from a browser</h2>
           <div>
@@ -269,10 +246,10 @@ const steps = [
       </div>
     </section>
 
-    <!-- 08 install -->
-    <section class="sec alt-bg" id="install">
+    <!-- 07 install -->
+    <section class="sec" id="install">
       <div class="wrap">
-        <p class="num">08 · Install</p>
+        <p class="num">07 · Install</p>
         <h2>Running in a minute</h2>
         <ol class="steps">
           <li v-for="(s, i) in steps" :key="s.t">
@@ -416,7 +393,6 @@ figcaption { font-size: 13px; line-height: 1.6; color: var(--dd-muted); margin-t
 h2 { font-size: clamp(28px, 3.6vw, 42px); line-height: 1.12; font-weight: 700; letter-spacing: -0.03em; margin: 0 0 24px; }
 h3 { font-size: 16px; line-height: 1.35; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 10px; }
 p { font-size: 15.5px; line-height: 1.75; margin: 0 0 16px; }
-.intro { max-width: 46rem; color: var(--dd-muted); font-size: 16.5px; margin-bottom: 48px; }
 .nw { white-space: nowrap; }
 .after code { white-space: nowrap; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; align-items: center; }
@@ -478,7 +454,6 @@ p { font-size: 15.5px; line-height: 1.75; margin: 0 0 16px; }
 }
 
 .cards { display: grid; gap: 20px; }
-.cards.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .cards.grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 40px; }
 .cards.grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 40px; }
 .admin-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 72px; align-items: start; margin-bottom: 48px; }
@@ -497,8 +472,6 @@ p { font-size: 15.5px; line-height: 1.75; margin: 0 0 16px; }
   text-decoration: none;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
-a.card { border-top: 3px solid var(--dd-ink); }
-@media (hover: hover) and (pointer: fine) { a.card:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px var(--dd-shadow); } }
 .card p { font-size: 14px; line-height: 1.65; color: var(--dd-muted); margin: 0; }
 .card.flat { box-shadow: none; }
 
@@ -519,7 +492,7 @@ a.card { border-top: 3px solid var(--dd-ink); }
 .next a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .after { margin-top: 40px; color: var(--dd-muted); max-width: 52rem; }
 .after a { color: var(--dd-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.after code, .intro code { font-size: 0.9em; background: var(--dd-soft); padding: 2px 6px; }
+.after code { font-size: 0.9em; background: var(--dd-soft); padding: 2px 6px; }
 
 /* skapi */
 .skapi { background: var(--dd-ink); color: var(--dd-paper); border-bottom: 0; }
@@ -537,7 +510,7 @@ a.card { border-top: 3px solid var(--dd-ink); }
 
 /* ---------- small screens ---------- */
 @media (max-width: 1023px) {
-  .cards.four, .cards.grid4, .cards.grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cards.grid4, .cards.grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-head { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 }
 @media (max-width: 959px) {
@@ -547,7 +520,7 @@ a.card { border-top: 3px solid var(--dd-ink); }
   .sec { padding: 80px 0; }
 }
 @media (max-width: 639px) {
-  .cards.four, .cards.grid4, .cards.grid3 { grid-template-columns: minmax(0, 1fr); }
+  .cards.grid4, .cards.grid3 { grid-template-columns: minmax(0, 1fr); }
   /* on a phone the whole screen would be too small to read: show its left part (menu and records) larger */
   .shot { box-shadow: 4px 4px var(--dd-shadow); overflow: hidden; }
   .shot img { width: 190%; max-width: none; }

@@ -85,7 +85,7 @@ const hover = ref<number | null>(null)
 <template>
   <section class="sec perf">
     <div class="wrap">
-      <p class="num">05 · Performance</p>
+      <p class="num">04 · Performance</p>
       <h2>Query time grows with the answer, not with the database</h2>
       <p class="intro">How long DDBD, PostgreSQL, SQLite and MongoDB take to answer the same query as more records
         are stored.</p>
