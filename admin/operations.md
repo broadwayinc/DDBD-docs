@@ -187,7 +187,7 @@ Each one stops the server cleanly first, then starts it. The Web Admin restart s
 |---|---|---|
 | edit `<data folder>/ddbd.toml`, then restart (stop + `start`) | every setting (see [Settings](/admin/settings)) | on the next start |
 | `ddbd start --notify-keep <duration> --private-key-ttl <duration> --max-indexes <number> --max-tags <number>` | those four, for this run only (the file is not changed) | now, until the next start without them |
-| Web Admin, Settings page | every setting; saved to `ddbd.toml` | `session_idle_hours`, `notify_keep`, `private_key_ttl`, `login_free_attempts`, `login_max_delay`, `max_indexes`, `max_tags`, `admin_session_idle_minutes`, `cors_origins` at once; `port`, `bind`, `tls`, `tls_cert`, `tls_key` and `[rocksdb]` on the next start |
+| Web Admin, Settings page | every setting; saved to `ddbd.toml` | `session_idle_hours`, `notify_keep`, `private_key_ttl`, `login_free_attempts`, `login_max_delay`, `max_indexes`, `max_tags`, `admin_session_idle_minutes`, `cors_origins` at once; `port`, `bind`, `tls`, `tls_cert`, `tls_key`, `socket_port`, `socket_bind` and `[rocksdb]` on the next start |
 | `ddbd admin --data <folder> settings` | (shows) every setting in force, and saved values waiting for the next start | |
 | `ddbd admin --data <folder> user ...`, `web-password`, `secret rotate` | users and levels, the web admin password, the private-key secret | at once |
 

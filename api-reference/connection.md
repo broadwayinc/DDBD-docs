@@ -95,6 +95,200 @@ For a listed site, DDBD answers the browser's `OPTIONS` preflight with `204` and
 
 The setting is empty by default: a page from any other site cannot call DDBD, DDBD sends no cross-origin (CORS) headers, and it answers the preflight with `405`. Then call DDBD from your own server, or serve your page and DDBD from the same origin through a proxy (see [Behind a TLS proxy](/admin/operations#behind-a-tls-proxy)).
 
+## The socket (without HTTP)
+
+An app server can also reach DDBD over its socket: a plain TCP connection with no HTTP, the way an app server holds a connection to PostgreSQL or MongoDB. It is the same API as `POST /v1/<method>`: the same methods, the same request bodies, the same answers, and the same access checks. What changes is the transport.
+
+- One connection is one signed-in user or [agent key](/users/agent-keys). The connection signs in once; there is no token on each request.
+- Each request is one line of JSON, and each answer is one line of JSON, the same JSON the HTTP API answers with. Answers come in the order the requests were sent, so a client may send several requests before reading.
+- No library is needed: anything that can open a TCP connection and read and write lines can use it, from the standard library of Node.js or Python to `nc` in a terminal.
+
+### Turning it on
+
+The socket is off until the `socket_port` [setting](/admin/settings) names a port. It takes effect at the next start:
+
+```toml
+# <data folder>/ddbd.toml
+socket_port = 7071
+socket_bind = "127.0.0.1"
+```
+
+The start banner then shows it:
+
+```
+  socket   127.0.0.1:7071 (the user API without HTTP, for app servers; plain TCP)
+```
+
+The socket speaks plain TCP and never TLS, so it is meant for an app server on the same machine, which is why `socket_bind` is `127.0.0.1` by default. To reach it from another machine, set `socket_bind` to an address of a private network only; passwords and data would travel unencrypted across it.
+
+### Signing in
+
+The first request on a connection signs in, with a username and password or with an agent key:
+
+```ts
+// login request on the socket
+{
+    method: "login";
+    body: { username: string; password: string } // answers like the HTTP login: {token, user}
+        | { key: string };                       // an agent key "dk_...": answers like whoami
+}
+```
+
+A wrong password counts toward the [failed-login slowdown](#failed-login-slowdown), as over HTTP. After signing in, every request runs as that user, and DDBD looks the session or key up again for each one, so a session that ends, or an agent key that is revoked or expires, stops working on an open connection at once. [`logout`](#logout) ends the session and leaves the connection signed out; another `login` on the same connection signs in again.
+
+### Requests and answers
+
+```ts
+// one request: one line of JSON
+{
+    method: string; // Required. A method of the HTTP API, such as "getRecords" or "postRecord".
+    body?: object;  // The body that method takes over HTTP. Default: {}.
+}
+```
+
+The answer line is what the HTTP API answers for that method. An error is a line with `{"error": {"code", "message"}}`, as over HTTP, and the connection stays open for the next request. A line must not contain a raw line break: JSON writes one inside a string as `\n`, so this only matters when you build the line by hand.
+
+The socket does not serve [`listen`](/api-reference/database#listen) (use it over HTTP), the Web Admin's own methods (`adminLogin`, `adminLogout`, `admin`, `adminInfo`), or admin commands, which go through the [admin socket](/admin/admin-shell). Requests on the socket are logged like HTTP requests (see [Reading the log](/admin/operations#reading-the-log)).
+
+#### Example
+
+Sign in as alice, then ask for two products tagged `sale`.
+
+::: code-group
+
+```bash [Shell (nc)]
+$ printf '%s\n' \
+    '{"method": "login", "body": {"username": "alice", "password": "correct-horse"}}' \
+    '{"method": "getRecords", "body": {"query": {"collection": "products", "tag": "sale"}, "fetch": {"limit": 1}}}' \
+    | nc -w 1 localhost 7071
+```
+
+```js [Node.js]
+// Save as socket.mjs and run: node socket.mjs (Node's own net module, nothing to install)
+import net from "node:net";
+
+// One connection, signed in once. Each request is one line of JSON; each answer is one line of JSON, in order.
+const sock = net.connect(7071, "localhost");
+sock.setEncoding("utf8");
+const waiting = [];
+let buffered = "";
+sock.on("data", (chunk) => {
+  buffered += chunk;
+  let end;
+  while ((end = buffered.indexOf("\n")) >= 0) {
+    const answer = JSON.parse(buffered.slice(0, end));
+    buffered = buffered.slice(end + 1);
+    waiting.shift()(answer);
+  }
+});
+function send(method, body = {}) {
+  return new Promise((resolve) => {
+    waiting.push(resolve);
+    sock.write(JSON.stringify({ method, body }) + "\n");
+  });
+}
+
+const login = await send("login", { username: "alice", password: "correct-horse" });
+console.log("signed in as", login.user.username);
+const page = await send("getRecords", { query: { collection: "products", tag: "sale" }, fetch: { limit: 2 } });
+console.log(page.list.map((r) => r.data));
+sock.end();
+```
+
+```python [Python]
+# Save as ddbd_socket.py (not socket.py, which would hide Python's socket module) and run: python3 ddbd_socket.py
+import json, socket
+
+# One connection, signed in once. Each request is one line of JSON; each answer is one line of JSON, in order.
+sock = socket.create_connection(("localhost", 7071))
+answers = sock.makefile("r", encoding="utf-8")
+
+def send(method, body=None):
+    sock.sendall((json.dumps({"method": method, "body": body or {}}) + "\n").encode())
+    return json.loads(answers.readline())
+
+login = send("login", {"username": "alice", "password": "correct-horse"})
+print("signed in as", login["user"]["username"])
+page = send("getRecords", {"query": {"collection": "products", "tag": "sale"}, "fetch": {"limit": 2}})
+print([r["data"] for r in page["list"]])
+sock.close()
+```
+
+:::
+
+`nc` prints the two answer lines as they come (`-w 1` closes the connection after a second without traffic):
+
+```
+{"token":"s_NIhQHIdgrRm1c9OXWbul6Ir2PDpjr1QhKWwrSkbWuzH","user":{"access_level":"10","created":1796054412648,"records":3,"subscribed":0,"subscribers":0,"user_id":"oMyjvOIk","username":"alice"}}
+{"end_of_list":false,"list":[{"agent":null,"collection":{"access_level":"00","name":"products","subscription":{"feed_referencing_records":false,"is_subscription_record":false,"notify_referencing_records":false,"notify_subscribers":false,"upload_to_feed":false}},"data":{"name":"Desk lamp","price":25},"index":[{"name":"price","value":25}],"ip":"127.0.0.1","readonly":false,"record_id":"VcTNHNVcsznHdTXL","reference":null,"referenced_count":0,"source":{"allow_granted_to_grant_others":false,"can_modify_referencing_records":false,"can_remove_referencing_records":false,"only_granted_can_reference":false,"prevent_multiple_referencing":false,"referencing_index_restrictions":[],"referencing_limit":null},"tags":["sale"],"unique_id":null,"updated":1796054412813,"updated_by":null,"uploaded":1796054412813,"user_id":"oMyjvOIk"}],"start_key":"clZjVE5ITlZjc3puSGRUWEw"}
+```
+
+The Node.js program prints:
+
+```
+signed in as alice
+[ { name: 'Desk lamp', price: 25 }, { name: 'Chair', price: 120 } ]
+```
+
+The Python program prints:
+
+```
+signed in as alice
+[{'name': 'Desk lamp', 'price': 25}, {'name': 'Chair', 'price': 120}]
+```
+
+#### Errors
+
+Besides the errors of each method, a line can be refused before it runs:
+
+```ts
+{
+    code: "UNAUTHORIZED";
+    // Any method but login, before the connection signed in (or after logout).
+    message: 'Sign in first on this connection: {"method": "login", "body": {"username": ..., "password": ...}} or {"method": "login", "body": {"key": "<agent key>"}}.';
+}
+|
+{
+    code: "UNAUTHORIZED";
+    message: "This agent key is unknown, revoked or expired."; // login with a key that does not work
+}
+|
+{
+    code: "INVALID_REQUEST";
+    message: 'The line is not valid JSON (<what the parser found>). Send one request per line: {"method": "<method>", "body": {...}}.';
+}
+|
+{
+    code: "INVALID_REQUEST";
+    message: 'A request is a JSON object: {"method": "<method>", "body": {...}}.'; // a list or a single value
+}
+|
+{
+    code: "INVALID_REQUEST";
+    message: '"method" is required: {"method": "<method>", "body": {...}}.';
+}
+|
+{
+    code: "INVALID_REQUEST";
+    message: 'Unknown key "<key>". A request is {"method": "<method>", "body": {...}}.';
+}
+|
+{
+    code: "INVALID_REQUEST";
+    message: '"body" must be a JSON object.';
+}
+|
+{
+    code: "INVALID_REQUEST";
+    message: "listen is not served on the socket. Use GET /v1/listen over HTTP.";
+}
+|
+{
+    code: "NO_ACCESS";
+    message: "The socket serves the user API only. Admin commands go through the admin socket (ddbd admin)."; // any method starting with "admin"
+}
+```
+
 ## login
 
 `POST /v1/login` · no token

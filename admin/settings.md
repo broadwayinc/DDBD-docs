@@ -27,13 +27,15 @@ session_idle_hours = 24
 | `max_tags` | `0` | tags per record, `0` = unlimited (`--max-tags`) |
 | `admin_session_idle_minutes` | `60` | web admin sessions end after this many minutes without use (at least 1) |
 | `cors_origins` | `[]` | sites whose pages may call the API from a browser (CORS), such as `["https://app.example.com"]`; `"*"` = every site; empty = none |
+| `socket_port` | `0` | port of [the socket](/api-reference/connection#the-socket-without-http), the user API without HTTP for app servers; `0` = off |
+| `socket_bind` | `"127.0.0.1"` | the socket's listen address (an IP address). The socket is plain TCP, so the default keeps it on this machine |
 | `log` | `"stdout"` | not used; the log always goes to standard output |
 | `[rocksdb] block_cache_mb` | `256` | memory in MB for cached data blocks (at least 8) |
 | `[rocksdb] blob_min_kb` | `4` | record bodies of this many KB or more are kept in separate blob files (at least 1) |
 
 Durations (`notify_keep`, `private_key_ttl`, `login_max_delay`) are a whole number above zero followed by one unit, `ms`, `s`, `m`, `h`, `d` or `w`, such as `30m`, `12h` or `7d`; a bare number is seconds. `1.5h`, `1h30m` and `0` are refused. See [Durations](/admin/command-line#durations) for every rule. The four settings with a flag in brackets can also be overridden for one run on the [`start`](/admin/command-line#ddbd-start) command line.
 
-The Web Admin's Settings page checks values before it saves them: durations must be above zero, `port`, `login_free_attempts`, `session_idle_hours` and `admin_session_idle_minutes` at least 1, `bind` an IP address, `cors_origins` site addresses (`http://` or `https://`, a host and a port when it is not the default one, no path; `*` for every site; the page takes them separated by spaces), and `tls_cert` and `tls_key` files that exist on the server (an empty value means the files made by `init`). Turning `tls` on when the certificate file is missing makes a new self-signed certificate in `<data folder>/tls/`.
+The Web Admin's Settings page checks values before it saves them: durations must be above zero, `port`, `login_free_attempts`, `session_idle_hours` and `admin_session_idle_minutes` at least 1, `bind` and `socket_bind` IP addresses, `socket_port` 0 (off) to 65535, `cors_origins` site addresses (`http://` or `https://`, a host and a port when it is not the default one, no path; `*` for every site; the page takes them separated by spaces), and `tls_cert` and `tls_key` files that exist on the server (an empty value means the files made by `init`). Turning `tls` on when the certificate file is missing makes a new self-signed certificate in `<data folder>/tls/`.
 
 Where each setting is explained in use:
 
@@ -42,6 +44,7 @@ Where each setting is explained in use:
 | `session_idle_hours`, `login_free_attempts`, `login_max_delay` | [Login and Sessions](/users/login) |
 | `admin_session_idle_minutes` | [Web Admin](/admin/web-admin) |
 | `cors_origins` | [Calling from a browser](/api-reference/connection#calling-from-a-browser) |
+| `socket_port`, `socket_bind` | [The socket (without HTTP)](/api-reference/connection#the-socket-without-http) |
 | `tls`, `tls_cert`, `tls_key`, `port`, `bind` | [Operations](/admin/operations#running-on-plain-http) |
 
 ## Live or next start
@@ -56,7 +59,7 @@ Edits to `ddbd.toml` take effect on the next `start`. The Web Admin's Settings p
 | `login_free_attempts` | `tls_cert`, `tls_key` |
 | `login_max_delay` | `[rocksdb] block_cache_mb` |
 | `max_indexes` | `[rocksdb] blob_min_kb` |
-| `max_tags` | |
+| `max_tags` | `socket_port`, `socket_bind` |
 | `admin_session_idle_minutes` | |
 | `cors_origins` | |
 

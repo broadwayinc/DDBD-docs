@@ -130,6 +130,8 @@ The server's [settings](/admin/settings). Cards marked **applies now** take effe
 
 ![The Settings screen](/images/web-admin/settings.png)
 
+The **Network** card also holds the [socket](/api-reference/connection#the-socket-without-http) settings, `socket_port` (0 = off) and `socket_bind`, which take effect at the next start.
+
 Lower down, the **Browsers** card holds `cors_origins`: the sites whose pages may call DDBD straight from the browser, separated by spaces (see [Calling from a browser](/api-reference/connection#calling-from-a-browser)). It applies as soon as you save.
 
 ![The Browsers card on the Settings screen, between Network and Storage](/images/web-admin/settings-browsers.png)

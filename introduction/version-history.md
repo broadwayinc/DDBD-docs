@@ -4,9 +4,17 @@ The newest version is at `https://cdn.broadwayinc.com/get/ddbd/latest`. `ddbd ve
 To upgrade, install the new version over the old one ([Operations](/admin/operations)) and restart:
 `ddbd restart --data <folder>`.
 
-## 0.4.1
+## 0.4.2
 
 2026-11-30
+
+**An app server can reach DDBD without HTTP.** The new socket is the user API over a plain TCP connection, the way an
+app server holds a connection to PostgreSQL or MongoDB: one connection is one signed-in user or agent key, each
+request is one line of JSON (`{"method": ..., "body": ...}`) and each answer is one line of JSON, the same JSON the
+HTTP API answers with. It serves the same methods with the same access checks, but not `listen`, the Web Admin's
+methods or admin commands. It is off until the `socket_port` setting names a port, and it listens on `127.0.0.1` by
+default (`socket_bind`), because it speaks plain TCP. No library is needed: the standard library of Node.js or Python,
+or `nc`, is enough. See [The socket (without HTTP)](/api-reference/connection#the-socket-without-http).
 
 **Fetching records is about twice as fast.** `getRecords` now writes each record straight into the answer instead
 of building it in memory, copying it and converting it to text afterwards, and it reads the records of a page in one
@@ -24,8 +32,8 @@ and saving a record writes a level mark only the first time its collection uses 
 a background thread, so a request never waits for its log line; a normal stop writes every line, but a crash may lose
 the lines of its last moments.
 
-A data folder used by 0.4.0 opens as it is. 0.4.0 can open a data folder used by 0.4.1: it ignores `cors_origins`, and
-saving settings from its Web Admin removes the setting from `ddbd.toml`.
+A data folder used by 0.4.0 opens as it is. 0.4.0 can open a data folder used by 0.4.2: it ignores `cors_origins`,
+`socket_port` and `socket_bind`, and saving settings from its Web Admin removes them from `ddbd.toml`.
 
 ## 0.4.0
 
