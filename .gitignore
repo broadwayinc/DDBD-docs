@@ -2,7 +2,7 @@
 node_modules/
 .vitepress/dist/
 .vitepress/cache/
-
+nohup.out
 # Editors and operating systems
 .vscode/
 .idea/
