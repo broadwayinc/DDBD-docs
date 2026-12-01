@@ -4,6 +4,28 @@ The newest version is at `https://cdn.broadwayinc.com/get/ddbd/latest`. `ddbd ve
 To upgrade, install the new version over the old one ([Operations](/admin/operations)) and restart:
 `ddbd restart --data <folder>`.
 
+## 0.4.5
+
+2026-12-01
+
+**Public records are answered sooner.** A `getRecords` query for
+[public records](/database/access-levels#public-records-level-00) checks no access, so DDBD now writes each record
+into the answer straight from how it is stored, reading its details in place instead of copying them first.
+
+**Smaller, faster data files.** New data files use 16 KB blocks instead of 4 KB: finding a record searches an index
+a quarter the size, and the files are about a quarter smaller. Files written by earlier versions are read as they
+are and are rewritten over time as data changes; [`compact`](/admin/admin-shell#compact) rewrites them at once.
+
+**New: `ddbd admin compact`** rewrites every table into one sorted run. Run it after a large import. The server keeps
+answering while it runs.
+
+Measured side by side on 1,000,000 records over the [socket](/api-reference/connection#the-socket-without-http):
+reading records in place makes public queries about 5% faster than 0.4.4, 16 KB blocks make queries of 50 records 4
+to 6% faster, and `compact` after a large load another 2 to 8%. The answers are the same as before, byte for byte.
+
+Nothing in the data or the settings changed and DDBD uses no more memory: a data folder used by 0.4.4 opens as it is,
+and 0.4.4 opens a data folder used or compacted by 0.4.5.
+
 ## 0.4.4
 
 2026-12-01

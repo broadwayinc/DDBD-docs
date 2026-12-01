@@ -263,6 +263,10 @@ To restore:
 The backup includes users, sessions, agent keys, the web admin password and the server secret, so after a restore every password, session token, agent key and private access key that worked at backup time works again (unless it has expired since).
 
 ::: tip Backup or export?
+After a large import, run `compact` in the [Admin Shell](/admin/admin-shell#compact)
+(`ddbd admin --data /srv/ddbd compact`): it rewrites the data files into one sorted run per table, so reads are a
+little faster and the files smaller. The server keeps running, and nothing in the data changes.
+
 A backup is a copy of the database files for this version of DDBD: complete, and restored by swapping folders. An export is JSON lines you can read, filter by collection or user, and import into another server. Keep backups for recovery and exports for moving data. Both are made while the server runs.
 :::
 

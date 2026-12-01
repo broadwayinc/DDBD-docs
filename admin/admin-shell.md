@@ -533,6 +533,22 @@ ddbd admin> rebuild-loose
 Rebuilt loose keys for 1520 records (1520 removed, 1520 written).
 ```
 
+### `compact`
+
+Rewrites every table's data files into one sorted run: what DDBD's storage does over time as data is written, done
+at once. Run it after a large import (or after loading many records through the API), so reads search one sorted run
+per table, and files written by an older version take this version's storage settings (since 0.4.5: 16 KB blocks,
+which are faster to search and about a quarter smaller). The server keeps answering while it runs. It takes nothing.
+
+```
+ddbd admin> compact
+Compacting: every table is rewritten; this takes about 20 seconds per million records on a small server.
+Compacted in 25 s: the data files went from 275.5 MB to 205.7 MB.
+```
+
+Nothing is added, changed or removed: the records, keys and settings stay the same, and older DDBD versions read the
+compacted files.
+
 ### Not in the shell
 
 `backup`, `export` and `import` take paths on the server machine, and the server process reads or writes the files, so it needs permission there. Changing settings, saving records as a user, and the batch deletes have no shell command; they are on the [Web Admin](/admin/web-admin) and in its admin API.
