@@ -3,32 +3,35 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import perf from './perf.json'
 import { DB_LOGOS, DDBD_WAVES } from './dbLogos'
 
-// Measured results (see "How this was measured"). The chart shows the tag query as the database grows,
-// for the share of records the caller may read that is picked above it.
-type Key = 'dd' | 'pg' | 'lite' | 'mongo'
+// Measured results (see "How this was measured"), the same as the DDBD presentation's: the tag query as the
+// database grows, for public records or for a user signed in at access level 1, 2 or 3.
+type Key = 'dd' | 'pg' | 'mongo'
 const SERIES: { key: Key; name: string; short: string }[] = [
   { key: 'dd', name: perf.engines.dd, short: 'DDBD' },
   { key: 'pg', name: perf.engines.pg, short: 'PostgreSQL' },
-  { key: 'lite', name: perf.engines.lite, short: 'SQLite' },
   { key: 'mongo', name: perf.engines.mongo, short: 'MongoDB' },
 ]
 const LEVELS = [
-  { level: '0', share: '0.1%' },
-  { level: '1', share: '1%' },
-  { level: '2', share: '10%' },
-  { level: '3', share: '100%' },
+  { level: '0', label: 'Public' },
+  { level: '1', label: 'Access 1' },
+  { level: '2', label: 'Access 2' },
+  { level: '3', label: 'Access 3' },
 ]
-const level = ref('1')
+const level = ref('0')
 const points = computed(() => (perf.scaling as Record<string, any[]>)[level.value])
 const at1m = computed(() => points.value[points.value.length - 1])
-const share = computed(() => LEVELS.find((l) => l.level === level.value)!.share)
+const label = computed(() => LEVELS.find((l) => l.level === level.value)!.label)
+const levelLabel = (lv: string) => LEVELS.find((l) => l.level === lv)!.label
+// within 5% of each other counts as the same time
+const near = (a: number, b: number) => Math.max(a, b) / Math.min(a, b) < 1.05
 const fmt = (v: number) => (v >= 100 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toFixed(2))
 // one decimal below 10x, so a ratio is never rounded up into a bigger claim
 const ratio = (a: number, b: number) => (b / a >= 10 ? `${Math.round(b / a)}×` : `${(b / a).toFixed(1)}×`)
 const joinList = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
 // the line under the tiles: DDBD against each other database, whichever way round it went
-const footSlower = computed(() => SERIES.filter((s) => s.key !== 'dd' && at1m.value[s.key] > at1m.value.dd))
-const footFaster = computed(() => SERIES.filter((s) => s.key !== 'dd' && at1m.value[s.key] <= at1m.value.dd))
+const footSlower = computed(() => SERIES.filter((s) => s.key !== 'dd' && !near(at1m.value[s.key], at1m.value.dd) && at1m.value[s.key] > at1m.value.dd))
+const footFaster = computed(() => SERIES.filter((s) => s.key !== 'dd' && !near(at1m.value[s.key], at1m.value.dd) && at1m.value[s.key] < at1m.value.dd))
+const footSame = computed(() => SERIES.filter((s) => s.key !== 'dd' && near(at1m.value[s.key], at1m.value.dd)))
 
 // chart geometry: log y, three evenly spaced sizes on x. Phones get a narrower drawing, so its text stays readable.
 const narrow = ref(false)
@@ -87,23 +90,27 @@ const hover = ref<number | null>(null)
     <div class="wrap">
       <p class="num">04 · Performance</p>
       <h2>Query time grows with the answer, not with the database</h2>
-      <p class="intro">How long DDBD, PostgreSQL, SQLite and MongoDB take to answer the same query as more records
+      <p class="intro">How long DDBD, PostgreSQL and MongoDB take to answer the same query as more records
         are stored.</p>
 
-      <div class="filter" role="group" aria-label="Query to be fetched by share of the records">
-        <span class="filter-lbl">Query to be fetched by</span>
+      <div class="filter" role="group" aria-label="Records read: public, or what a user signed in at access level 1, 2 or 3 may read">
+        <span class="filter-lbl">Records read</span>
         <!-- one group, so the four buttons wrap to the next line together -->
         <span class="filter-btns">
           <button v-for="l in LEVELS" :key="l.level" type="button" :class="{ on: level === l.level }"
-            :aria-pressed="level === l.level" @click="level = l.level">{{ l.share }}</button>
+            :aria-pressed="level === l.level" @click="level = l.level">{{ l.label }}</button>
         </span>
       </div>
-      <p class="filter-note">100% is close to a full fetch with nothing filtered out. The low numbers are the queries
-        that matter.</p>
+      <p class="filter-note">
+        <template v-if="level === '0'"><b>Public records: no database checks a session or a record, DDBD
+          included.</b> The like-for-like comparison.</template>
+        <template v-else><b>Only DDBD checks the session and each record's access, on every request.</b> PostgreSQL
+          and MongoDB leave that to the app.</template>
+      </p>
 
       <div class="perf-grid">
         <div class="tiles">
-          <p class="tiles-head">1,000,000&nbsp;records, median of {{ perf.repeats }}&nbsp;runs of {{ perf.runs }}&nbsp;queries</p>
+          <p class="tiles-head">1,000,000&nbsp;records, median of {{ perf.runs }}&nbsp;queries</p>
           <div v-for="s in SERIES" :key="s.key" class="tile" :class="s.key">
             <span class="tile-name"><i class="mk" :class="s.key" />
               <!-- the database's own mark before its name -->
@@ -120,14 +127,16 @@ const hover = ref<number | null>(null)
           <p class="tiles-foot">
             <template v-if="footSlower.length">DDBD answered
               {{ joinList(footSlower.map((s) => `${ratio(at1m.dd, at1m[s.key])}\u00a0faster than ${s.short}`)) }}.</template>
-            <template v-for="s in footFaster" :key="s.key">{{ (footSlower.length ? ' ' : '') + s.short }} answered
+            <template v-for="(s, k) in footFaster" :key="s.key">{{ (footSlower.length || k ? ' ' : '') + s.short }} answered
               {{ ratio(at1m[s.key], at1m.dd) }}&nbsp;faster than DDBD.</template>
+            <template v-for="(s, k) in footSame" :key="s.key">{{ (footSlower.length || footFaster.length || k ? ' ' : '') + s.short }} and DDBD
+              answered in about the same time.</template>
           </p>
         </div>
 
         <figure class="chart">
           <svg :viewBox="`0 0 ${W} ${H}`" role="img"
-            :aria-label="`Median query time by number of records, caller may read ${share}`">
+            :aria-label="`Median query time by number of records, ${label}`">
             <g class="grid">
               <g v-for="t in ticks" :key="t">
                 <line :x1="L" :x2="L + PW" :y1="yOf(t)" :y2="yOf(t)" />
@@ -142,7 +151,6 @@ const hover = ref<number | null>(null)
               <g v-for="(p, i) in points" :key="i">
                 <rect v-if="s.key === 'dd'" :x="xOf(i) - 5" :y="yOf(p.dd) - 5" width="10" height="10" />
                 <circle v-else-if="s.key === 'pg'" :cx="xOf(i)" :cy="yOf(p.pg)" r="5" />
-                <path v-else-if="s.key === 'lite'" :d="`M${xOf(i)} ${yOf(p.lite) - 6} l6 10 h-12 z`" />
                 <path v-else :d="`M${xOf(i)} ${yOf(p.mongo) - 6} l6 6 l-6 6 l-6 -6 z`" />
               </g>
             </g>
@@ -180,65 +188,53 @@ const hover = ref<number | null>(null)
         <div class="tbl-wrap">
           <table>
             <thead>
-              <tr><th>Query</th><th>Caller may read</th><th>Records returned</th><th>DDBD</th><th>PostgreSQL</th><th>SQLite</th><th>MongoDB</th></tr>
+              <tr><th>Query</th><th>Records read</th><th>Records returned</th><th>DDBD</th><th>PostgreSQL</th><th>MongoDB</th></tr>
             </thead>
             <tbody>
-              <tr v-for="r in perf.table" :key="r.kind + r.level">
-                <td>{{ r.kind === 'tag' ? 'tag sale, price >= X' : 'price >= X, no tag' }}</td>
-                <td>{{ r.share }}</td>
+              <tr v-for="r in perf.table" :key="r.cond + r.level">
+                <td>tag A, num {{ r.cond === 'lt' ? '<' : '>' }} X</td>
+                <td>{{ levelLabel(r.level) }}</td>
                 <td>{{ r.rows }}</td>
-                <td :class="{ win: r.dd <= r.pg && r.dd <= r.lite && r.dd <= r.mongo }">{{ fmt(r.dd) }} ms</td>
+                <td :class="{ win: r.dd <= r.pg && r.dd <= r.mongo }">{{ fmt(r.dd) }} ms</td>
                 <td>{{ fmt(r.pg) }} ms</td>
-                <td>{{ fmt(r.lite) }} ms</td>
                 <td>{{ fmt(r.mongo) }} ms</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p class="tbl-note">Without a tag, an index on price alone serves the query well once the user may read
-          10% or more of the records, and PostgreSQL and SQLite answer faster than DDBD. With a tag, a
-          SQL database has to combine the tag index, the price order and the access filter at query time;
-          DDBD wrote a key that already holds all three when the record was saved. When the user may read every
-          record there is no access filter to combine, and PostgreSQL answers the tag query faster.
-          MongoDB combines its indexes at query time as the SQL databases do, so it slows down with the tag and the
-          access filter too; without them, when the user may read every record, it is faster than DDBD.</p>
+        <p class="tbl-note"><b>Public</b> reads the records anyone may read (access level 00): DDBD answers them with no
+          sign-in, no session lookup and no record check, and PostgreSQL and MongoDB read them with one plain query on
+          <code>level = 0</code>. <b>Access 1 to 3</b> are a user signed in at that level, who may read the records at
+          their level or below: DDBD checks the session and every record's access on each request and its times
+          include both, while PostgreSQL and MongoDB check neither; the app connects with one database account and
+          adds <code>level &lt;= L</code> to the query. Measured on their own, those checks cost DDBD 1 to 5% of a query.</p>
       </details>
 
       <details class="numbers">
         <summary>How this was measured</summary>
         <ul class="method">
-          <li><b>Machine:</b> Intel Core <span class="nw">i7-1160G7</span> laptop (4&nbsp;cores, 8&nbsp;threads), 15&nbsp;GB RAM, Linux&nbsp;7.0. All data in
+          <li><b>Machine:</b> Intel Xeon Platinum 8175M server, 2&nbsp;cores, 7.6&nbsp;GB RAM, Linux. All data in
             memory.</li>
-          <li><b>Data:</b> 10,000, 100,000 and 1,000,000 products from one seeded generator: a price from 1 to
-            1,000,000 and one of 20&nbsp;tags (<code>sale</code> on&nbsp;5%). Each record got an access level: 00 on 0.1% of
-            the records, 01 on 0.9%, 02 on 9% and 03 on 90%. A user may read records at their own access level or
-            below, so users at access&nbsp;level&nbsp;00, 01, 02 and&nbsp;03 may read 0.1%, 1%, 10% and 100% of the records.</li>
-          <li><b>The same request for all four:</b> every query is the same HTTP <code>POST</code> with a JSON
-            body and a session token, and every answer is the 50&nbsp;full records as JSON, the same bytes from each
-            database. PostgreSQL, SQLite and MongoDB answer through a small HTTP server written for this test with
-            the same libraries as DDBD's (hyper, tokio, serde_json). Like DDBD, it reads the token, looks up
-            the user's access level, runs the query and writes the JSON answer.</li>
-          <li><b>DDBD {{ perf.engines.dd.split(' ')[1] }}:</b> default settings; <code>getRecords</code>.</li>
-          <li><b>{{ perf.engines.pg }}:</b> one table with the record id, collection, access level, price, tags and
-            the record JSON; indexes on (collection, price, id), (collection, access level, price, id) and a GIN index
-            on tags.
-            2&nbsp;GB shared buffers, JIT off, a plan for each query's values. Its own process, reached by the HTTP
-            server over its local socket, as any application reaches it.</li>
-          <li><b>{{ perf.engines.lite }}:</b> the same table and two indexes, with the tags in their own indexed
-            table; 2&nbsp;GB page cache. Runs inside the HTTP server's process, as RocksDB runs inside DDBD's.</li>
-          <li><b>{{ perf.engines.mongo }}:</b> one document per record with the record id, collection, access level,
-            price, tags and the record itself; the same indexes as PostgreSQL: (collection, price, id), (collection,
-            access level, price, id) and tags. 2&nbsp;GB cache. Its own process, reached by the HTTP server over its local
-            socket; a query is one <code>find</code> sorted by price and id.</li>
-          <li><b>Runs:</b> one Python client on the same machine, one query at a time over a kept-alive
-            connection: {{ perf.runs }}&nbsp;queries per case with random price values, after 30&nbsp;warm-up queries. The
-            four databases took turns query by query, so any change in the machine's speed reached all four alike.
-            The whole set was run {{ perf.repeats }}&nbsp;times; each number is the median of the runs' medians, because
-            the laptop's speed changed by up to a third from one run to the next. All four returned the same records
-            in the same order for every query.</li>
-          <li><b>Settled databases:</b> after loading, DDBD was restarted and left idle until its storage engine
-            had finished sorting the new data into place, and PostgreSQL was checkpointed and analyzed, so no
-            database was still busy with its load while it answered.</li>
+          <li><b>Data:</b> 10,000, 100,000 and 1,000,000 records, the same in all three databases: a unique number
+            from 1 to 1,000,000,000 and one of 10&nbsp;tags (A to J). Each record got an access level: 00 (public) on
+            0.1% of the records, 01 on 0.9%, 02 on 9% and 03 on 90%.</li>
+          <li><b>The query:</b> the {{ perf.limit }}&nbsp;records tagged A whose number is nearest above X, as full
+            record JSON, the same records in the same order from each database.</li>
+          <li><b>{{ perf.engines.dd }}:</b> default settings apart from the cache size; <code>getRecords</code> over its socket (one JSON line
+            per request, no HTTP), on a connection that never signs in for Public and one signed in once as the user
+            for Access&nbsp;1 to&nbsp;3.</li>
+          <li><b>{{ perf.engines.pg }}:</b> one table with the tag, number, access level and record JSON; indexes on
+            (tag, number, level) and (tag, level, number). The query an app developer writes, as a prepared
+            statement, through the <code>pg</code> driver. JIT off.</li>
+          <li><b>{{ perf.engines.mongo }}:</b> one document per record with the same fields and the same two indexes;
+            one <code>find</code> sorted by number, through the <code>mongodb</code> driver.</li>
+          <li><b>Memory:</b> the same cache for all three (1.3&nbsp;GB), each warmed by reading every record once
+            before anything was measured.</li>
+          <li><b>Runs:</b> one Node.js client on the same machine, one query at a time: {{ perf.runs }}&nbsp;queries per
+            case with random values of X, after 30&nbsp;warm-up queries. The databases took turns query by query, so
+            any change in the machine's speed reached all of them alike. Every answer from PostgreSQL and MongoDB held
+            exactly DDBD's records, in the same order. The test is <code>npm run bench</code> in the DDBD benchmark
+            project.</li>
         </ul>
       </details>
     </div>
@@ -256,15 +252,16 @@ code { font-size: 0.9em; background: var(--dd-soft); padding: 2px 6px; }
 .perf {
   --pf-dd: var(--dd-ink);
   --pf-pg: #6b6b6b;
-  --pf-lite: #a3a3a3;
   --pf-mongo: #8a8a8a;
 }
-:global(.dark) .perf { --pf-pg: #a3a3a3; --pf-lite: #646464; --pf-mongo: #8a8a8a; }
+:global(.dark) .perf { --pf-pg: #a3a3a3; --pf-mongo: #8a8a8a; }
 
 .filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
 .filter-note { max-width: 50rem; font-size: 14px; line-height: 1.7; color: var(--dd-muted); margin: 0 0 28px; }
+.filter-note b, .tbl-note b { color: var(--vp-c-text-1); font-weight: 600; }
 .filter-lbl { font-size: 13px; color: var(--dd-muted); margin-right: 6px; white-space: nowrap; }
-.filter-btns { display: flex; flex-wrap: nowrap; gap: 8px; }
+/* the group moves below the label as one; on a phone narrower than the four buttons they wrap inside it */
+.filter-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .filter button {
   font: 600 13px/1 var(--vp-font-family-mono);
   padding: 9px 14px;
@@ -291,7 +288,6 @@ code { font-size: 0.9em; background: var(--dd-soft); padding: 2px 6px; }
 .mk { display: inline-block; width: 10px; height: 10px; flex: none; }
 .mk.dd { background: var(--pf-dd); }
 .mk.pg { background: var(--pf-pg); border-radius: 50%; }
-.mk.lite { width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 10px solid var(--pf-lite); }
 .mk.mongo { width: 9px; height: 9px; background: var(--pf-mongo); transform: rotate(45deg); }
 
 .chart { position: relative; margin: 0; padding: 20px 20px 16px; border: 1.5px solid var(--dd-ink); background: var(--dd-paper); box-shadow: 6px 6px var(--dd-shadow); }
@@ -303,11 +299,9 @@ code { font-size: 0.9em; background: var(--dd-soft); padding: 2px 6px; }
 .series path:first-child { fill: none; stroke-width: 2; stroke-linejoin: round; }
 .series.dd path:first-child { stroke: var(--pf-dd); stroke-width: 3; }
 .series.pg path:first-child { stroke: var(--pf-pg); }
-.series.lite path:first-child { stroke: var(--pf-lite); }
 .series.mongo path:first-child { stroke: var(--pf-mongo); stroke-dasharray: 6 4; }
 .series.dd rect { fill: var(--pf-dd); stroke: var(--dd-paper); stroke-width: 2; }
 .series.pg circle { fill: var(--pf-pg); stroke: var(--dd-paper); stroke-width: 2; }
-.series.lite g path { fill: var(--pf-lite); stroke: var(--dd-paper); stroke-width: 2; }
 .series.mongo g path { fill: var(--pf-mongo); stroke: var(--dd-paper); stroke-width: 2; }
 .end-name { fill: var(--dd-ink); font-size: 12.5px; font-weight: 700; }
 .end-val { fill: var(--dd-muted); font-size: 12px; }
