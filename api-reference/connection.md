@@ -123,7 +123,7 @@ The socket speaks plain TCP and never TLS, so it is meant for an app server on t
 
 ### Signing in
 
-The first request on a connection signs in, with a username and password or with an agent key. A [`getRecords` query for public records](/database/access-levels#public-records-level-00) works without signing in, on the socket as over HTTP:
+The first request on a connection signs in, with a username and password or with an agent key. A [`getRecords` query for public records](/database/access-levels#public-records-level-00) works without signing in, on the socket as over HTTP; once the connection has signed in, it is read as that user:
 
 ```ts
 // login request on the socket

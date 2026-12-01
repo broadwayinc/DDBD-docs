@@ -4,6 +4,29 @@ The newest version is at `https://cdn.broadwayinc.com/get/ddbd/latest`. `ddbd ve
 To upgrade, install the new version over the old one ([Operations](/admin/operations)) and restart:
 `ddbd restart --data <folder>`.
 
+## 0.4.6
+
+2026-12-01
+
+**A public query sent with a token is read as that user.** From 0.4.3 to 0.4.5 a
+[public query](/database/access-levels#public-records-level-00) ignored any token it carried. Now only a query
+without a token takes the public path. With a token the session is checked and kept alive, an ended session answers
+`401`, and an [agent key](/users/agent-keys)'s limits apply again: a key limited to some collections no longer reads
+other collections' public records. Queries without a token work as before, just as fast.
+
+**Anonymous answers no longer say who wrote a record.** In the answer to a public query sent without a token, `ip`
+is `null` and `agent` gives an agent key's name only, without its key id.
+
+**A record is answered with the version its index entry belongs to.** The records of a query are now read at the
+same moment as its index, so a record that moves out of a query's range while the query runs is not answered in it;
+public queries also check that each record is still public.
+
+**Writing records no longer slows down reading.** The cache of each caller's username and level is now cleared only
+when a username or level changes, not every time a record is saved or deleted.
+
+Reads are as fast as in 0.4.5 (measured side by side), and signed-in queries get the same answers, byte for byte.
+Nothing in the data or the settings changed: 0.4.5 and 0.4.6 open each other's data folders.
+
 ## 0.4.5
 
 2026-12-01
