@@ -230,6 +230,8 @@ const hover = ref<number | null>(null)
             one <code>find</code> sorted by number, through the <code>mongodb</code> driver.</li>
           <li><b>Memory:</b> the same cache for all three (1.3&nbsp;GB), each warmed by reading every record once
             before anything was measured.</li>
+          <li><b>Settled after loading:</b> PostgreSQL got <code>VACUUM ANALYZE</code> and <code>CHECKPOINT</code>, and
+            DDBD got <code>ddbd admin compact</code>, which rewrites its files into one sorted run.</li>
           <li><b>Runs:</b> one Node.js client on the same machine, one query at a time: {{ perf.runs }}&nbsp;queries per
             case with random values of X, after 30&nbsp;warm-up queries. The databases took turns query by query, so
             any change in the machine's speed reached all of them alike. Every answer from PostgreSQL and MongoDB held
