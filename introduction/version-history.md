@@ -4,6 +4,19 @@ The newest version is at `https://cdn.broadwayinc.com/get/ddbd/latest`. `ddbd ve
 To upgrade, install the new version over the old one ([Operations](/admin/operations)) and restart:
 `ddbd restart --data <folder>`.
 
+## 0.4.4
+
+2026-12-01
+
+**`getRecords` answers sooner.** Each answer is now written straight into one buffer: the field names as fixed
+text, the record's data copied as it was stored instead of being read again, and nothing copied twice. The records
+are also read from storage in the order storage keeps them. Measured against 0.4.3 on the same 1,000,000 records,
+over the [socket](/api-reference/connection#the-socket-without-http), with 50 and 500 records per query: 7 to 18%
+faster per case, about 15% over all of them. The answers are the same as before, byte for byte.
+
+Nothing in the data or the settings changed, and DDBD uses no more memory: a data folder used by 0.4.3 opens as it
+is, and 0.4.3 opens a data folder used by 0.4.4.
+
 ## 0.4.3
 
 2026-11-30
