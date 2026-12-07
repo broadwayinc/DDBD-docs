@@ -8,6 +8,29 @@ import { EXAMPLES, current } from './keysExamples'
 import AgentDiagram from './AgentDiagram.vue'
 import CryptoDiagram from './CryptoDiagram.vue'
 import PerfSection from './PerfSection.vue'
+import { DDBD_WAVES } from './dbLogos'
+
+// the two live products built on DDBD (the wording of the DDBD deck's "Skapi · BunnyQuery · DDBD" slide)
+const products = [
+  {
+    name: 'Skapi',
+    role: 'Serverless backend API · global developer platform',
+    text: 'User accounts, database, files, e-mail and realtime as APIs, with no server to run. Traffic from AI agents is growing fast.',
+    logo: '/images/skapi-logo.png',
+    w: 36,
+    href: 'https://www.skapi.com',
+    site: 'skapi.com',
+  },
+  {
+    name: 'BunnyQuery',
+    role: 'AI indexing service',
+    text: 'Turns documents, spreadsheets, images and notes into a database AI can use to answer questions, write reports and summarize.',
+    logo: '/images/bunnyquery-logo.png',
+    w: 46,
+    href: 'https://www.bunnyquery.com',
+    site: 'bunnyquery.com',
+  },
+]
 
 // the postRecord body of the example the key diagram plays now
 const ex = computed(() => EXAMPLES[current.value])
@@ -269,16 +292,43 @@ const steps = [
       </div>
     </section>
 
-    <!-- skapi -->
+    <!-- skapi + bunnyquery: two live products standing on DDBD -->
     <section class="sec skapi">
-      <div class="wrap skapi-grid">
-        <div>
-          <img class="skapi-logo" src="/images/skapi-logo.png" alt="Skapi logo" width="49" height="60" loading="lazy" />
-          <h2>The database design behind Skapi</h2>
+      <div class="wrap">
+        <div class="skapi-grid">
+          <div>
+            <p class="num inv">Skapi · BunnyQuery · DDBD</p>
+            <h2>The database design behind Skapi and BunnyQuery</h2>
+          </div>
+          <p class="skapi-lead">DDBD is the data layer behind two live services used by developers and AI agents worldwide.</p>
         </div>
-        <div>
-          <p>skapi.com is built on the DDBD record design. It serves developers worldwide and handles rapidly growing traffic from AI agents.</p>
-          <a class="more inv" href="https://www.skapi.com" target="_blank" rel="noopener">skapi.com</a>
+
+        <div class="stack">
+          <div class="products">
+            <article v-for="p in products" :key="p.name" class="prod">
+              <div class="prod-top">
+                <img class="prod-logo" :src="p.logo" :alt="`${p.name} logo`" :width="p.w" height="44" loading="lazy" />
+                <span class="badge"><i />Live</span>
+              </div>
+              <h3>{{ p.name }}</h3>
+              <p class="role">{{ p.role }}</p>
+              <p>{{ p.text }}</p>
+              <a class="more inv" :href="p.href" target="_blank" rel="noopener">{{ p.site }}</a>
+            </article>
+          </div>
+          <!-- one line up from the base to each product -->
+          <div class="joint" aria-hidden="true"><i /><i /></div>
+          <p class="joint-label">Both run on the DDBD record design</p>
+          <div class="base">
+            <svg class="base-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+              <rect width="64" height="64" rx="14" />
+              <path v-for="w in DDBD_WAVES" :key="w" :d="w" />
+            </svg>
+            <div class="base-body">
+              <div class="base-top"><h3>DDBD</h3><span class="role">Core data technology</span><span class="badge core">Open source</span></div>
+              <p>The record design behind both services, as one program you run on your own server.</p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -497,11 +547,36 @@ p { font-size: 15.5px; line-height: 1.75; margin: 0 0 16px; }
 /* skapi */
 .skapi { background: var(--dd-ink); color: var(--dd-paper); border-bottom: 0; }
 .skapi h2 { color: var(--dd-paper); margin: 0; }
-.skapi-logo { display: block; width: 49px; height: 60px; margin: 0 0 28px; }
 .skapi p { color: var(--dd-paper); opacity: 0.86; }
 .num.inv { color: var(--dd-paper); opacity: 0.7; }
 .more.inv { color: var(--dd-paper); }
 .skapi-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 72px; align-items: end; }
+.skapi-lead { font-size: 17px; margin: 0; }
+/* the products on top, DDBD under both of them */
+.stack { margin-top: 56px; }
+.products { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.prod { display: flex; flex-direction: column; padding: 28px; border: 1px solid color-mix(in srgb, var(--dd-paper) 30%, transparent); }
+.prod-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.prod-logo { height: 44px; width: auto; }
+.skapi h3 { color: var(--dd-paper); font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 4px; }
+.skapi .role { font-size: 13px; font-weight: 600; opacity: 0.7; margin: 0 0 14px; }
+.prod p:not(.role) { flex: 1; margin: 0; }
+.prod .more { margin-top: 18px; align-self: flex-start; }
+.badge { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 5px 8px; border: 1px solid color-mix(in srgb, var(--dd-paper) 45%, transparent); }
+.badge i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.joint { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; height: 36px; }
+.joint i { justify-self: center; width: 2px; background: var(--dd-paper); opacity: 0.55; }
+.joint-label { text-align: center; font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; margin: 0; padding: 0 0 14px; }
+/* the base is drawn solid, in the page's own colours, so it reads as what the two stand on */
+.base { display: flex; align-items: center; gap: 24px; padding: 28px; background: var(--dd-paper); color: var(--dd-ink); box-shadow: 6px 6px color-mix(in srgb, var(--dd-paper) 25%, transparent); }
+.skapi .base h3 { color: var(--dd-ink); margin: 0; }
+.skapi .base p { color: var(--dd-ink); opacity: 0.8; margin: 0; }
+.skapi .base .role { margin: 0; }
+.base-mark { width: 56px; height: 56px; flex: none; }
+.base-mark rect { fill: var(--dd-ink); }
+.base-mark path { fill: none; stroke: var(--dd-paper); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.base-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 8px; }
+.badge.core { border-color: color-mix(in srgb, var(--dd-ink) 45%, transparent); }
 
 /* end */
 .end { border-bottom: 0; }
@@ -519,8 +594,17 @@ p { font-size: 15.5px; line-height: 1.75; margin: 0 0 16px; }
   .split.reverse > :first-child { order: 2; }
   .sec { padding: 80px 0; }
 }
+@media (max-width: 767px) {
+  /* the products stack: one line runs up from the base */
+  .products { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .joint { grid-template-columns: minmax(0, 1fr); }
+  .joint i:last-child { display: none; }
+}
 @media (max-width: 639px) {
   .cards.grid4, .cards.grid3 { grid-template-columns: minmax(0, 1fr); }
+  .prod, .base { padding: 20px; }
+  .base { align-items: flex-start; gap: 16px; box-shadow: 4px 4px color-mix(in srgb, var(--dd-paper) 25%, transparent); }
+  .base-mark { width: 44px; height: 44px; }
   /* on a phone the whole screen would be too small to read: show its left part (menu and records) larger */
   .shot { box-shadow: 4px 4px var(--dd-shadow); overflow: hidden; }
   .shot img { width: 190%; max-width: none; }

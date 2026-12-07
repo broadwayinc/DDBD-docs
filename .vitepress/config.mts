@@ -21,12 +21,14 @@ export default defineConfig({
     },
   },
   lastUpdated: false,
-  // light by default, whatever the system prefers; the toggle still switches to dark and remembers the choice.
-  // VitePress types list only 'dark' for initialValue, but the value goes to its pre-paint script and to useDark as is.
-  appearance: { initialValue: 'light' } as any,
+  // the visitor's system colour mode until they use the toggle; their choice is then kept in localStorage
+  // (vitepress-theme-appearance) and wins on every later visit
+  appearance: true,
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
-    ['meta', { name: 'theme-color', content: '#ffffff' }],
+    // the browser bar follows the system mode as the page does (#ffffff / #0e0e0e = --dd-paper)
+    ['meta', { name: 'theme-color', media: '(prefers-color-scheme: light)', content: '#ffffff' }],
+    ['meta', { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#0e0e0e' }],
     // The page text is JetBrains Mono. Its file is found only after the stylesheet is read, so without this
     // the page first draws in a fallback font and then jumps when the file arrives. The preload starts the
     // download at once, and the script keeps the page hidden until the font is in (or has failed to load),

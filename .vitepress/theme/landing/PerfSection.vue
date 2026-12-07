@@ -4,7 +4,8 @@ import perf from './perf.json'
 import { DB_LOGOS, DDBD_WAVES } from './dbLogos'
 
 // Measured results (see "How this was measured"), the same as the DDBD presentation's: the tag query as the
-// database grows, for public records or for a user signed in at access level 1, 2 or 3.
+// database grows, for public records (Public) or for a user signed in at access level 1 (Session). The measured
+// results for access levels 2 and 3 stay in perf.json but are not shown.
 type Key = 'dd' | 'pg' | 'mongo'
 const SERIES: { key: Key; name: string; short: string }[] = [
   { key: 'dd', name: perf.engines.dd, short: 'DDBD' },
@@ -13,10 +14,10 @@ const SERIES: { key: Key; name: string; short: string }[] = [
 ]
 const LEVELS = [
   { level: '0', label: 'Public' },
-  { level: '1', label: 'Access 1' },
-  { level: '2', label: 'Access 2' },
-  { level: '3', label: 'Access 3' },
+  { level: '1', label: 'Session' },
 ]
+// the table shows the same two cases as the filter
+const tableRows = perf.table.filter((r) => LEVELS.some((l) => l.level === r.level))
 const level = ref('0')
 const points = computed(() => (perf.scaling as Record<string, any[]>)[level.value])
 const at1m = computed(() => points.value[points.value.length - 1])
@@ -93,9 +94,9 @@ const hover = ref<number | null>(null)
       <p class="intro">How long DDBD, PostgreSQL and MongoDB take to answer the same query as more records
         are stored.</p>
 
-      <div class="filter" role="group" aria-label="Records read: public, or what a user signed in at access level 1, 2 or 3 may read">
+      <div class="filter" role="group" aria-label="Records read: public, or what a signed-in user may read">
         <span class="filter-lbl">Records read</span>
-        <!-- one group, so the four buttons wrap to the next line together -->
+        <!-- one group, so the buttons wrap to the next line together -->
         <span class="filter-btns">
           <button v-for="l in LEVELS" :key="l.level" type="button" :class="{ on: level === l.level }"
             :aria-pressed="level === l.level" @click="level = l.level">{{ l.label }}</button>
@@ -191,7 +192,7 @@ const hover = ref<number | null>(null)
               <tr><th>Query</th><th>Records read</th><th>Records returned</th><th>DDBD</th><th>PostgreSQL</th><th>MongoDB</th></tr>
             </thead>
             <tbody>
-              <tr v-for="r in perf.table" :key="r.cond + r.level">
+              <tr v-for="r in tableRows" :key="r.cond + r.level">
                 <td>tag A, num {{ r.cond === 'lt' ? '<' : '>' }} X</td>
                 <td>{{ levelLabel(r.level) }}</td>
                 <td>{{ r.rows }}</td>
@@ -204,8 +205,8 @@ const hover = ref<number | null>(null)
         </div>
         <p class="tbl-note"><b>Public</b> reads the records anyone may read (access level 00): DDBD answers them with no
           sign-in, no session lookup and no record check, and PostgreSQL and MongoDB read them with one plain query on
-          <code>level = 0</code>. <b>Access 1 to 3</b> are a user signed in at that level, who may read the records at
-          their level or below: DDBD checks the session and every record's access on each request and its times
+          <code>level = 0</code>. <b>Session</b> is a user signed in at access level 1, who may read the records at
+          level 1 or below: DDBD checks the session and every record's access on each request and its times
           include both, while PostgreSQL and MongoDB check neither; the app connects with one database account and
           adds <code>level &lt;= L</code> to the query. Measured on their own, those checks cost DDBD 1 to 5% of a query.</p>
       </details>
@@ -222,7 +223,7 @@ const hover = ref<number | null>(null)
             record JSON, the same records in the same order from each database.</li>
           <li><b>{{ perf.engines.dd }}:</b> default settings apart from the cache size; <code>getRecords</code> over its socket (one JSON line
             per request, no HTTP), on a connection that never signs in for Public and one signed in once as the user
-            for Access&nbsp;1 to&nbsp;3.</li>
+            for Session.</li>
           <li><b>{{ perf.engines.pg }}:</b> one table with the tag, number, access level and record JSON; indexes on
             (tag, number, level) and (tag, level, number). The query an app developer writes, as a prepared
             statement, through the <code>pg</code> driver. JIT off.</li>
