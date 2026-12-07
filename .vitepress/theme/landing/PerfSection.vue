@@ -235,10 +235,11 @@ const hover = ref<number | null>(null)
           <li><b>Runs:</b> one Node.js client on the same machine, one query at a time: {{ perf.runs }}&nbsp;queries per
             case with random values of X, after 30&nbsp;warm-up queries. The databases took turns query by query, so
             any change in the machine's speed reached all of them alike. Every answer from PostgreSQL and MongoDB held
-            exactly DDBD's records, in the same order. The test is <code>npm run bench</code> in the DDBD benchmark
-            project.</li>
+            exactly DDBD's records, in the same order. The test is <code>npm run bench</code> in the
+            <a href="https://github.com/broadwayinc/benchmark-ddbd" target="_blank" rel="noopener">DDBD benchmark project</a>.</li>
         </ul>
       </details>
+      <p class="repo"><a href="https://github.com/broadwayinc/benchmark-ddbd" target="_blank" rel="noopener">Run the benchmark yourself on GitHub</a></p>
     </div>
   </section>
 </template>
@@ -342,6 +343,8 @@ td.win { font-weight: 700; background: var(--dd-ink); color: var(--dd-paper); }
 .method { margin: 16px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.7; color: var(--dd-muted); display: grid; gap: 8px; max-width: 56rem; }
 .method b { color: var(--dd-ink); white-space: nowrap; }
 .nw { white-space: nowrap; }
+.method a, .repo a { color: var(--dd-ink); text-decoration: underline; text-underline-offset: 3px; }
+.repo { margin: 18px 0 0; font-size: 14px; font-weight: 600; }
 
 
 @media (max-width: 959px) {
