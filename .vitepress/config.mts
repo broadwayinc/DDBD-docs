@@ -1,8 +1,14 @@
 import { defineConfig } from 'vitepress'
+import { DESCRIPTION, ORIGIN, describe, pageHead, writeFiles } from './discovery.mts'
 
 export default defineConfig({
   title: "DDBD",
-  description: "Database for AI agents. Schemaless record database with writer-based access control (WBAC). Let your agents share one store without an admin in the loop.",
+  description: DESCRIPTION,
+  // search engines and AI tools: see discovery.mts
+  sitemap: { hostname: ORIGIN },
+  transformPageData: describe,
+  transformHead: ({ pageData, title, description, siteConfig }) => pageHead({ pageData, title, description, siteConfig }),
+  buildEnd: writeFiles,
   // Links end in .html: the site is served as plain files (S3 behind CloudFront at ddbd.skapi.com), which
   // finds /guide.html but not /guide. With clean URLs, any page opened directly (a bookmark, a shared link, a
   // refresh) would show the 404 page. Turn this back on only where the host serves foo.html for /foo.

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import CmdLine from './CmdLine.vue'
 import WbacDiagram from './WbacDiagram.vue'
 import KeysDiagram from './KeysDiagram.vue'
@@ -9,13 +9,17 @@ import AgentDiagram from './AgentDiagram.vue'
 import CryptoDiagram from './CryptoDiagram.vue'
 import PerfSection from './PerfSection.vue'
 import { DDBD_WAVES } from './dbLogos'
+import { keepPhrases } from './phrases'
+
+const root = ref<HTMLElement | null>(null)
+onMounted(() => root.value && keepPhrases(root.value))
 
 // the two live products built on DDBD (the wording of the DDBD deck's "Skapi · BunnyQuery · DDBD" slide)
 const products = [
   {
     name: 'Skapi',
-    role: 'Serverless backend API · global developer platform',
-    text: 'User accounts, database, files, e-mail and realtime as APIs, with no server to run. Traffic from AI agents is growing fast.',
+    role: 'Serverless backend for web apps',
+    text: 'Login, database, file storage, email and realtime, ready to use from your app with no servers to manage.',
     logo: '/images/skapi-logo.png',
     w: 36,
     href: 'https://www.skapi.com',
@@ -23,8 +27,8 @@ const products = [
   },
   {
     name: 'BunnyQuery',
-    role: 'AI indexing service',
-    text: 'Turns documents, spreadsheets, images and notes into a database AI can use to answer questions, write reports and summarize.',
+    role: 'AI synced data storage',
+    text: 'Turns documents, spreadsheets, images and notes into a database that AI can search to answer questions and write reports.',
     logo: '/images/bunnyquery-logo.png',
     w: 46,
     href: 'https://www.bunnyquery.com',
@@ -41,26 +45,26 @@ const BREW = 'brew install broadwayinc/ddbd/ddbd'
 // 00 · The solution: no server in the middle. What writer-based access control (WBAC) gives you.
 const solution = [
   {
-    t: 'Truly serverless',
-    d: 'Your app needs no backend of its own to guard its data. Browsers and serverless functions call DDBD directly, and the database checks each record\u2019s rules itself.',
+    t: 'No Backend to Build',
+    d: 'Your app needs no server of its own to guard its data. Browsers and serverless functions call DDBD directly, and it checks the rules of every record.',
   },
   {
-    t: 'Safer AI agents',
-    d: 'Each agent gets its own key: capped at an access level, limited to some collections, read-only if you want, set to expire, and revocable at any time. What it saves names the key that saved it.',
+    t: 'Safer AI Agents',
+    d: 'Give each agent its own key. Limit it to certain collections or an access level, make it read-only, set an expiry date, and revoke it at any time.',
   },
   {
-    t: 'Scales at low cost',
-    d: 'Nothing in the middle to run: clients talk to one binary. Each record\u2019s access level and keys are written with it, so a query reads one ready range and its cost follows the page it returns, not the size of the data.',
+    t: 'Low Cost at Any Size',
+    d: 'There is only one program to run. A query reads only the records it needs, so its cost follows the size of the answer, not the size of the database.',
   },
 ]
 
 const simple = [
-  { t: 'No schema', d: 'Save any JSON. Collections, indexes and tags exist as soon as a record uses them.' },
+  { t: 'No Schema', d: 'Save any JSON. Collections, indexes and tags exist as soon as a record uses them.' },
   { t: 'HTTP and JSON', d: 'Every call is POST\u00a0/v1/<method> with a bearer token. Any language with an HTTP client works.' },
-  { t: 'One binary', d: 'RocksDB is compiled in. One command installs it; there is no other service to run.' },
-  { t: 'Atomic writes', d: 'A record and all of its keys are written in one step, so no query sees half a record.' },
-  { t: 'Live backups', d: 'Back up, export and import while the server keeps answering requests.' },
-  { t: 'User shell', d: 'A terminal client to try any request as a user or as an agent key.' },
+  { t: 'One Binary', d: 'One command installs it. RocksDB is built in, so there is no other service to run.' },
+  { t: 'Atomic Writes', d: 'A record and all of its keys are written in one step, so no query sees half a record.' },
+  { t: 'Live Backups', d: 'Back up, export and import while the server keeps answering requests.' },
+  { t: 'User Shell', d: 'Try any request from the terminal, as a user or with an agent key.' },
 ]
 
 const steps = [
@@ -76,7 +80,7 @@ const steps = [
 </script>
 
 <template>
-  <div class="lp">
+  <div ref="root" class="lp">
     <!-- hero -->
     <section class="hero">
       <div class="wrap hero-grid">
@@ -91,12 +95,13 @@ const steps = [
               <path d="M16 44 C21 37 27 37 32 44 S43 51 48 44" />
             </svg>DDBD
           </h1>
-          <p class="lead">Schemaless record database with <span class="nw">writer-based</span> access control&nbsp;(WBAC).</p>
-          <p class="sub">Let your agents work on your data without an admin in the loop.</p>
+          <p class="lead">A Database Built for <span class="nw">AI Agents</span></p>
+          <p class="sub">DDBD is a schemaless record database with writer-based access control (WBAC). Each record
+            carries its own rules for who can read it, so your apps and agents can work with the data directly, with no
+            server in between.</p>
           <CmdLine class="hero-cmd" :cmd="INSTALL" />
           <div class="actions">
-            <a class="btn brand" href="/introduction/getting-started.html">Get started</a>
-            <a class="btn alt" href="/introduction/what-is-ddbd.html">What is DDBD?</a>
+            <a class="btn brand" href="/introduction/what-is-ddbd.html">Get started</a>
           </div>
           <ul class="hero-facts">
             <li>Linux and&nbsp;macOS</li>
@@ -106,8 +111,8 @@ const steps = [
         </div>
         <figure class="hero-fig">
           <WbacDiagram />
-          <figcaption>The user who writes a record decides who can read it, and DDBD checks it on every read.
-            There are no access policies for an admin to write or keep up to date.</figcaption>
+          <figcaption>The user who writes a record decides who can read it. DDBD checks this on every read, so there
+            are no access policies to write or keep up to date.</figcaption>
         </figure>
       </div>
     </section>
@@ -115,16 +120,14 @@ const steps = [
     <!-- 00 the solution -->
     <section class="sec alt-bg">
       <div class="wrap">
-        <p class="num">00 · The solution</p>
+        <p class="num">00 · Why DDBD</p>
         <div class="split">
           <div>
-            <h2>No server in the&nbsp;middle</h2>
-            <p>With <span class="nw">writer-based</span> access control&nbsp;(WBAC), the client that writes a record
-              decides who may read it, and DDBD enforces that on every request. The access rules live with the
-              data, inside the database.</p>
-            <p>So browsers, serverless functions and AI agents talk to DDBD directly over HTTP, each with its
-              own sign-in. Clients get full control of their data, and there is no backend to write, host or scale
-              just to guard it.</p>
+            <h2>No Server in the&nbsp;Middle</h2>
+            <p>Most databases need a server in front of them to decide who can read what. Someone has to write, host and
+              pay for that server.</p>
+            <p>DDBD makes the decision itself on every request, because each record's access rules are stored with it.
+              Browsers, serverless functions and AI agents call DDBD directly over HTTP, each with its own sign-in.</p>
           </div>
           <figure class="fig">
             <ProblemDiagram />
@@ -145,13 +148,11 @@ const steps = [
         <p class="num">01 · Storage</p>
         <div class="split storage">
           <div>
-            <h2>No schema, JSON store</h2>
-            <p>There is no schema and no index to set up. With each record, the user who saves it names its collection,
-              access level, tags and indexes. DDBD turns those into sorted keys and writes them together with the
-              record in one atomic step.</p>
-            <p>A query reads one range of those keys for each access level the reader may read, merged in order. It starts at
-              the first match and stops when the page is full, so its cost follows the page, not the size of the
-              collection.</p>
+            <h2>Just Save the JSON</h2>
+            <p>There are no tables to design, no migrations to run and no indexes to set up. Each record names its own
+              collection, access level, tags and indexes. When your agent needs a new kind of data, it simply saves it.</p>
+            <p>DDBD turns those names into sorted keys and writes them with the record in one atomic step. A query starts
+              at the first match and stops when the page is full.</p>
             <pre class="code"><code :key="current" class="swap"><span class="cm">// postRecord body</span>
 {
   <span class="ck">"data"</span>: { <template v-for="([k, v], i) in dataPairs" :key="k"><span class="ck">"{{ k }}"</span>: <span v-if="typeof v === 'string'" class="cs">"{{ v }}"</span><span v-else class="cn">{{ v }}</span>{{ i < dataPairs.length - 1 ? ', ' : '' }}</template> },
@@ -164,9 +165,8 @@ const steps = [
           </div>
           <figure class="fig">
             <KeysDiagram />
-            <figcaption>The saved record's key goes in at its place in the sorted list. The query reads one range,
-              from the first match to the last, and never touches keys of other tags or of access levels the reader may
-              not read.</figcaption>
+            <figcaption>The new record's key goes into its place in a sorted list. A query reads one range of that list,
+              and never touches other tags or access levels the reader may not read.</figcaption>
           </figure>
         </div>
       </div>
@@ -179,15 +179,14 @@ const steps = [
         <div class="split reverse agents">
           <figure class="fig">
             <AgentDiagram />
-            <figcaption>An agent key signed in to the user shell. The answers are the server's own.</figcaption>
+            <figcaption>An agent key in the user shell, with real answers from the server.</figcaption>
           </figure>
           <div>
-            <h2>Agents get a key, not a password</h2>
-            <p>A user makes a key for each agent or script, without asking the admin, and can revoke it at any time. A key
-              can be limited to some collections, to a highest access level, to <span class="nw">read-only</span>, to private records or not,
-              and to an expiry date.</p>
-            <p>An agent reads only what its user may read, within the key's limits. What it saves belongs to the user
-              and names the key that saved it.</p>
+            <h2>Agents Get a Key, Not a Password</h2>
+            <p>Users make a key for each agent or script themselves, without asking an admin, and can revoke it at any
+              time. A key can be limited to certain collections, an access level, read-only use or an expiry date.</p>
+            <p>An agent can read only what its user can read, within the limits of its key. Everything it saves belongs
+              to the user and shows which key saved it.</p>
             <pre class="code"><code><span class="cm">// createAgentKey body</span>
 {
   <span class="ck">"name"</span>: <span class="cs">"shop-bot"</span>,
@@ -216,12 +215,11 @@ const steps = [
         <p class="num">03 · Encryption</p>
         <div class="split">
           <div>
-            <h2>Data the admin cannot read</h2>
-            <p>Access levels decide who can fetch a record. For data that must stay secret even from the admin and from
-              backups, the app encrypts it before saving.</p>
-            <p>DDBD gives every user a salt and the settings to derive a key from their password with Argon2id. The
-              key is made and used on the user's device, the same on every device they sign in on. The server stores
-              only the result.</p>
+            <h2>Data Even the Admin Cannot Read</h2>
+            <p>Access levels decide who can fetch a record. To keep data secret even from the admin and from backups, your
+              app can encrypt it before saving.</p>
+            <p>The key is made from the user's password with Argon2id, on the user's own device, and is the same on every
+              device they use. The server only ever stores the encrypted data.</p>
             <a class="more" href="/users/encryption.html">Client-side encryption</a>
           </div>
           <figure class="fig">
@@ -238,7 +236,7 @@ const steps = [
     <section class="sec">
       <div class="wrap">
         <p class="num">05 · Operation</p>
-        <h2>Small to run</h2>
+        <h2>Simple to Run</h2>
         <div class="cards grid3">
           <div v-for="c in simple" :key="c.t" class="card flat">
             <h3>{{ c.t }}</h3>
@@ -253,12 +251,12 @@ const steps = [
       <div class="wrap">
         <p class="num">06 · Web admin</p>
         <div class="admin-head">
-          <h2>Run it from a browser</h2>
+          <h2>Manage It <span class="nw">from a Browser</span></h2>
           <div>
-            <p>The web admin comes with the server, on the same address and port as the API. See every record, run any
-              query, add users and agent keys, change settings, take backups, and stop or restart the server.</p>
-            <p>It stays off until the operating system user who runs DDBD sets its password on the server. Nobody
-              can turn it on from the outside.</p>
+            <p>The web admin is built in, at the same address as the API. Browse records, run queries, add users and agent
+              keys, change settings, take backups and restart the server.</p>
+            <p>It is off by default. Only the operating system user who runs DDBD can turn it on, by setting a password on
+              the server.</p>
             <a class="more" href="/admin/web-admin.html">Web admin</a>
           </div>
         </div>
@@ -273,7 +271,7 @@ const steps = [
     <section class="sec" id="install">
       <div class="wrap">
         <p class="num">07 · Install</p>
-        <h2>Running in a minute</h2>
+        <h2>Up and Running in a Minute</h2>
         <ol class="steps">
           <li v-for="(s, i) in steps" :key="s.t">
             <span class="step-n">{{ i + 1 }}</span>
@@ -286,9 +284,8 @@ const steps = [
             </div>
           </li>
         </ol>
-        <p class="after">DDBD speaks plain HTTP by default: run it behind HTTPS, or set it up with
-          <code>--tls</code>. <a href="/introduction/getting-started.html">Getting started</a> walks through the first
-          user, record and query.</p>
+        <p class="after">DDBD uses plain HTTP by default. Run it behind HTTPS, or turn HTTPS on with <code>--tls</code>.
+          <a href="/introduction/getting-started.html">Getting started</a> covers your first user, record and query.</p>
       </div>
     </section>
 
@@ -298,9 +295,9 @@ const steps = [
         <div class="skapi-grid">
           <div>
             <p class="num inv">Skapi · BunnyQuery · DDBD</p>
-            <h2>The database design behind Skapi and BunnyQuery</h2>
+            <h2>The Design Behind Skapi and BunnyQuery</h2>
           </div>
-          <p class="skapi-lead">DDBD is the data layer behind two live services used by developers and AI agents worldwide.</p>
+          <p class="skapi-lead">We built DDBD to power our own serverless services. Its record design is the data layer of two live products, used by developers and AI agents worldwide.</p>
         </div>
 
         <div class="stack">
@@ -336,11 +333,10 @@ const steps = [
     <!-- end -->
     <section class="sec end">
       <div class="wrap end-box">
-        <h2>Free and open source</h2>
-        <p>DDBD is licensed under <span class="nw">Apache-2.0</span>. Use it, read it, change it.</p>
+        <h2>Free and Open Source</h2>
+        <p>DDBD is licensed under <span class="nw">Apache-2.0</span>. Read it, use it and change it.</p>
         <div class="actions center">
-          <a class="btn brand" href="/introduction/getting-started.html">Get started</a>
-          <a class="btn alt" href="/introduction/what-is-ddbd.html">What is DDBD?</a>
+          <a class="btn brand" href="/introduction/what-is-ddbd.html">Get started</a>
         </div>
       </div>
     </section>
@@ -354,6 +350,8 @@ const steps = [
   --lp-grid: rgba(17, 17, 17, 0.045);
   color: var(--dd-ink);
   font-family: var(--vp-font-family-base);
+  /* no word left alone on the last line of a text; inherited by everything on the page */
+  text-wrap: balance;
   /* JetBrains Mono would draw >= as one sign; on this page >= is syntax, so it stays two characters */
   font-variant-ligatures: none;
   font-feature-settings: "calt" 0, "liga" 0;
@@ -433,7 +431,6 @@ figcaption { font-size: 13px; line-height: 1.6; color: var(--dd-muted); margin-t
   text-decoration: none;
 }
 .btn.brand { background: var(--dd-ink); color: var(--dd-paper); }
-.btn.alt { background: var(--dd-paper); color: var(--dd-ink); }
 @media (hover: hover) and (pointer: fine) { .btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px var(--dd-shadow); } }
 .btn:active { transform: translate(3px, 3px); box-shadow: none; }
 
